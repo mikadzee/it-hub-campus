@@ -5,14 +5,16 @@
   padding: 16px;
   min-height: calc(100vh - 40px);
   box-sizing: border-box;
-  background: #fff;
+  background: #17171b;
+  box-shadow: inset 0 0 0 1px #2b2931;
+  color-scheme: dark;
   border-radius: 28px;
-  color: #101012;
+  color: #f2eff5;
 
   & > .image {
     width: 50%;
     flex-shrink: 0;
-    background: #242630;
+    background: #202025;
     border-radius: 24px;
   }
 
@@ -28,42 +30,47 @@
   }
 
   & .registration { display: flex; flex-direction: column; gap: 24px; width: 100%; }
-  & .text h2 { color: #101012; font-size: 30px; }
-  & .text p, & .password-hint { color: #62626c; }
+  & .registration .text h2 { color: #f2eff5; font-size: 30px; }
+  & .registration .text p, & .registration form .password-hint { color: #b4aebb; }
   & .field { position: relative; }
-  & .field label { color: #303039; }
-  & input, & .select-container > button {
-    background: #f2f3f5;
-    color: #202129;
-    border: 1px solid transparent;
+  & .registration form .field label { color: #e4dfe9; }
+  & .field input, & .field .select-container > button {
+    background: #242329;
+    color: #f2eff5;
+    border: 1px solid #3a3741;
     min-height: 50px;
     font-family: inherit;
-    &::placeholder { color: #73737d; }
-    &:focus { border-color: #ac55f7; }
+    &::placeholder { color: #b4aebb; }
+    &:hover:not(:disabled):not(:focus) { border-color: #595261; }
+    &:focus { border-color: #bf8aff; }
   }
   & input[type="password"] { padding-right: 88px; }
-  & .show-password { position: absolute; bottom: 16px; right: 12px; background: none; border: 0; color: #62626c; font-size: 11px; cursor: pointer; }
-  & .select-container .list {
+  & .show-password { position: absolute; bottom: 16px; right: 12px; background: none; border: 0; color: #b4aebb; font-size: 11px; cursor: pointer; }
+  & .field .select-container .list {
     box-sizing: border-box;
-    background: #f2f3f5;
-    border-color: #ddd;
-    & li { color: #303039; }
-    & li:hover, & li.active { background: #e7e7ec; color: #202129; }
+    background: #242329;
+    border-color: #3a3741;
+    & li { color: #e4dfe9; }
+    & li:hover, & li.active { background: #392d47; color: #f2eff5; }
   }
-  & form > button[type="submit"] { background: #202129; color: #fff; font-weight: 500; &:hover { background: #343640; } }
-  & form .hint { background: #f2f3f5; color: #62626c; }
+  & .registration form > button[type="submit"] { background: #743ab7; color: #fff; font-weight: 500; &:hover { background: #8246c6; } }
+  & .registration form .hint {
+    background: #242329;
+    color: #b4aebb;
+    &::before { color: #cfa9ff; border-color: #cfa9ff; }
+  }
   & .progress-bar {
     gap: 44px;
-    & .step { position: relative; color: #73737d; }
-    & .step > div { background: #f2f3f5; color: #73737d; }
-    & .step.active { color: #202129; }
-    & .step.active > div { background: #202129; color: #fff; }
-    & .step:first-child:before { right: -32px; width: 20px; background: #ddd; }
+    & .step { position: relative; color: #b4aebb; }
+    & .step > div { background: #242329; color: #b4aebb; }
+    & .step.active { color: #f2eff5; }
+    & .step.active > div { background: #743ab7; color: #fff; }
+    & .step:first-child:before { right: -32px; width: 20px; background: #49434f; }
   }
-  & > .content > .hint { text-align: center; margin-top: 28px; font-size: 16px; cursor: pointer; & span { color: #ac55f7; margin-left: 12px; } }
-  & .back { background: none; border: 0; color: #62626c; cursor: pointer; font: inherit; font-size: 15px; }
-  & .error { color: #b43d4c; font-size: 14px; }
-  & .result { color: #585861; font-size: 15px; line-height: 1.6; }
+  & > .content > .hint { text-align: center; margin-top: 28px; font-size: 16px; cursor: pointer; & span { color: #cfa9ff; margin-left: 12px; } }
+  & .back { background: none; border: 0; color: #b4aebb; cursor: pointer; font: inherit; font-size: 15px; }
+  & .error { color: #ff9ca7; font-size: 14px; }
+  & .result { color: #b4aebb; font-size: 15px; line-height: 1.6; }
 }
 
 @media (max-width: 900px) {
