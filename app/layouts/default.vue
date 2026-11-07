@@ -3,7 +3,7 @@ const route = useRoute();
 </script>
 
 <template>
-  <main>
+  <main :class="{ 'profile-layout': route.path === '/profile' }">
     <Aside/>
     <div class="container" :class="{ 'auth-container': route.path === '/auth' }">
       <slot/>

@@ -1,0 +1,114 @@
+.profile {
+  display: grid;
+  gap: 16px;
+  max-width: 1440px;
+  margin: 0 auto;
+  color: #f2eff5;
+
+  & .profile-header, & .card {
+    background: #17171b;
+    border: 1px solid #2b2931;
+    border-radius: 20px;
+  }
+
+  & .profile-header { padding: clamp(16px, 3vw, 32px); }
+
+  & .profile-top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 18px;
+  }
+
+  & .avatar {
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: #2b2235;
+    color: #cfa9ff;
+
+    & .icon { width: 32px; height: 32px; }
+  }
+
+  & .identity {
+    flex: 1;
+    min-width: min(210px, 100%);
+
+    & h1 { font-size: clamp(22px, 3vw, 32px); line-height: 1.2; }
+    & p { margin-top: 6px; color: #b4aebb; }
+  }
+
+  & .edit {
+    padding: 10px 14px;
+    border: 1px solid #43354f;
+    border-radius: 10px;
+    background: #282031;
+    color: #dfc6ff;
+    text-align: left;
+
+    &:hover { background: #362742; }
+  }
+
+  & .details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+    gap: 16px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #302d36;
+
+    & dt { color: #b4aebb; font-size: 14px; }
+    & dd { margin-top: 4px; }
+  }
+
+  & .cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  & .card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    min-height: 174px;
+    padding: 20px;
+
+    & h2 {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      line-height: 1.25;
+
+      & .icon { width: 22px; height: 22px; color: #cfa9ff; }
+    }
+
+    & p { color: #b4aebb; font-size: 15px; line-height: 1.55; }
+  }
+
+  & .action {
+    margin-top: auto;
+    color: #cfa9ff;
+    text-align: left;
+    font-size: 15px;
+
+    & span { margin-left: 4px; }
+    &:hover:not(:disabled) { color: #ead5ff; }
+    &:disabled { color: #9e97a7; }
+  }
+
+  & button:focus-visible, & a:focus-visible { outline: 2px solid #bf8aff; outline-offset: 4px; }
+}
+
+@media (max-width: 1120px) {
+  .profile .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 580px) {
+  .profile .cards { grid-template-columns: 1fr; }
+  .profile .card { min-height: 0; }
+}

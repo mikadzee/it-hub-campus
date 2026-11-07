@@ -11,3 +11,31 @@ main {
     }
   }
 }
+
+.profile-layout > .container {
+  flex: 1;
+  min-width: 0;
+  padding: 20px;
+}
+
+@media (max-width: 700px) {
+  .profile-layout {
+    & > .container { padding: 12px; }
+
+    & > :deep(.aside-app) {
+      width: 60px;
+      min-width: 60px;
+
+      & > .container {
+        width: 60px;
+        padding: 12px 8px;
+      }
+
+      & .link-aside {
+        justify-content: center;
+        padding: 10px;
+        & span { display: none; }
+      }
+    }
+  }
+}
