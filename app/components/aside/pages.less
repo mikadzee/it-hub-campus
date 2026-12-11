@@ -8,3 +8,15 @@
 
   }
 }
+@media (max-width: 700px) {
+  .nav > .list {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 4px;
+    & > li { flex: 0 0 auto; }
+  }
+  .link-aside {
+    padding: 8px;
+    & > span { font-size: 13px; white-space: nowrap; }
+  }
+}

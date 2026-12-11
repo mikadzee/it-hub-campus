@@ -6,7 +6,5 @@
 
 <script setup lang="ts">
 import Wrapper from "~/components/auth/Wrapper.vue";
-definePageMeta({ layout: "default" });
+definePageMeta({ layout: "auth" });
 </script>
-
-<style lang="less" scoped src="./auth.less" />

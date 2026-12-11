@@ -5,7 +5,12 @@
       <p>Укажите, где вы учитесь, чтобы видеть свою группу и события рядом.</p>
     </div>
 
-    <form @submit.prevent="submit">
+    <p v-if="status === 'pending'" role="status">Загружаем учебные группы…</p>
+    <div v-else-if="error" class="hint" role="alert">
+      Не удалось загрузить учебные группы. <button type="button" class="back" @click="refresh()">Повторить</button>
+    </div>
+    <p v-else-if="!cities.length" class="hint" role="status">Учебные группы пока не добавлены. Обратитесь к администратору колледжа.</p>
+    <form v-else @submit.prevent="submit">
       <div class="field">
         <label>Город</label>
 
@@ -45,7 +50,7 @@
         Не нашли свою группу? Обратитесь к куратору или в поддержку Campus.
       </div>
 
-      <button type="submit">
+      <button type="submit" :disabled="!form.group">
         Зарегистрироваться
       </button>
     </form>
@@ -67,27 +72,10 @@ const form = reactive<CollegeType>({
   group: "",
 });
 
-const locations: Record<string, Record<string, string[]>> = {
-  "Москва": {
-    "ITHub": ["Группа 1", "Группа 2", "Группа 3"],
-  },
-  "Ставрополь": {
-    "ITHub": ["Группа 4", "Группа 5"],
-  },
-  "Санкт-Петербург": {
-    "ITHub": ["Группа 6", "Группа 7"],
-  },
-};
-
-const cities = Object.keys(locations);
-
-const colleges = computed(() => {
-  return Object.keys(locations[form.city] ?? {});
-});
-
-const groups = computed(() => {
-  return locations[form.city]?.[form.college] ?? [];
-});
+const { data: locations, status, error, refresh } = await useFetch<Record<string, Record<string, string[]>>>('/api/locations');
+const cities = computed(() => Object.keys(locations.value ?? {}));
+const colleges = computed(() => Object.keys(locations.value?.[form.city] ?? {}));
+const groups = computed(() => locations.value?.[form.city]?.[form.college] ?? []);
 
 function selectCity(city: string) {
   form.city = city;

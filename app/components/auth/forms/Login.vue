@@ -16,7 +16,8 @@
           :type="input.type"
       />
 
-      <button type="submit">Войти</button>
+      <p v-if="error" class="error" role="alert">{{ error }}</p>
+      <button type="submit" :disabled="pending">Войти</button>
     </form>
   </div>
 </template>
@@ -46,10 +47,24 @@ const inputs: { name: FieldName; label: string; placeholder: string; type: strin
   },
 ];
 
-function submit() {
+const error = ref("");
+const pending = ref(false);
+
+async function submit() {
   if (!form.email.trim() || !form.password) return;
 
-  // ждем
+  if (pending.value) return;
+  pending.value = true;
+  error.value = "";
+  try {
+    await $fetch('/api/account/login', { method: 'POST', body: form });
+    await refreshNuxtData('campus-account');
+    await navigateTo('/');
+  } catch {
+    error.value = "Не удалось войти. Проверьте почту и пароль или попробуйте чуть позже.";
+  } finally {
+    pending.value = false;
+  }
 }
 </script>
 

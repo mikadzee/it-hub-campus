@@ -11,13 +11,6 @@
   border-radius: 28px;
   color: #f2eff5;
 
-  & > .image {
-    width: 50%;
-    flex-shrink: 0;
-    background: #202025;
-    border-radius: 24px;
-  }
-
   & > .content {
     display: flex;
     flex-direction: column;
@@ -83,5 +76,87 @@
     & > .image { display: none; }
     & > .content { margin: auto; }
     & .text h2 { font-size: 26px; }
+  }
+}
+
+.auth-wrapper > .content > button.hint { color: inherit; background: none; border: 0; }
+
+.auth-wrapper > .auth-stories {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.auth-brand {
+  display: block;
+  margin-bottom: 24px;
+  font-weight: 850;
+  font-size: 17px;
+  letter-spacing: -.03em;
+  & > span { color: #d6a4ff; padding-inline: 3px; }
+}
+@media (max-width: 760px) {
+  .auth-wrapper { display: flex; flex-direction: column; gap: 0; }
+  .auth-wrapper > .auth-stories { order: 2; margin: 0 16px 16px; }
+  .auth-wrapper > .content { order: 1; }
+}
+
+.auth-wrapper {
+  background: #121114;
+  border-radius: 16px;
+  & .registration .text h2 {
+    font-size: clamp(29px, 4vw, 46px);
+    line-height: 1.02;
+    letter-spacing: -.05em;
+    font-weight: 850;
+  }
+  & .registration form > button[type="submit"] {
+    background: #dec1f2;
+    color: #22112e;
+    border-radius: 6px;
+    font-weight: 800;
+    &:hover { background: #ecd5fb; }
+  }
+}
+@media (max-width: 760px) {
+  .auth-wrapper { margin: 0; border-radius: 0; padding: 18px 0 0; min-height: 100dvh; }
+  .auth-wrapper > .content { width: 100%; min-width: 0; margin: 0 auto 22px; }
+}
+
+@media (min-width: 1000px) {
+  .auth-wrapper {
+    margin: 16px;
+    min-height: calc(100dvh - 32px);
+    background: #fff;
+    box-shadow: inset 0 0 0 1px #dde4db;
+    color: #202c26;
+    color-scheme: light;
+
+    & > .content { max-width: 540px; padding-inline: clamp(25px, 4vw, 62px); }
+    & .auth-brand > span, & > .content > .hint > span { color: #356348; }
+    & .registration .text h2, & .registration form .field label, & .progress-bar .step.active { color: #202c26; }
+    & .registration .text p, & .registration form .password-hint, & .show-password,
+    & .progress-bar .step, & .back, & .result { color: #52635a; }
+    & .field input, & .field .select-container > button {
+      background: #f7f9f5;
+      border-color: #ccd8cd;
+      color: #202c26;
+      &::placeholder { color: #52635a; }
+      &:hover:not(:disabled):not(:focus) { border-color: #93aa99; }
+      &:focus { border-color: #356348; }
+    }
+    & .field .select-container .list {
+      background: #fff;
+      border-color: #ccd8cd;
+      & li { color: #202c26; }
+      & li:hover, & li.active { background: #e8f0e7; color: #254c36; }
+    }
+    & .registration form > button[type="submit"], & .progress-bar .step.active > div {
+      background: #315d43;
+      color: #fff;
+    }
+    & .registration form > button[type="submit"]:hover { background: #254c36; }
+    & .registration form .hint, & .progress-bar .step > div { background: #edf2eb; color: #52635a; }
+    & .registration form .hint::before { color: #356348; border-color: #356348; }
+    & .error { color: #a12c3a; }
   }
 }

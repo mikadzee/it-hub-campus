@@ -1,41 +1,15 @@
-main {
+.app-layout {
   display: flex;
-
-  & .container {
-    padding: 24px;
-
-    &.auth-container {
-      flex: 1;
-      min-width: 0;
-      padding: 20px;
-    }
-  }
+  min-height: 100dvh;
 }
 
-.profile-layout > .container {
+.app-content {
   flex: 1;
   min-width: 0;
-  padding: 20px;
+  padding: 12px clamp(18px, 3vw, 44px) 36px;
 }
 
 @media (max-width: 700px) {
-  .profile-layout {
-    & > .container { padding: 12px; }
-
-    & > :deep(.aside-app) {
-      width: 60px;
-      min-width: 60px;
-
-      & > .container {
-        width: 60px;
-        padding: 12px 8px;
-      }
-
-      & .link-aside {
-        justify-content: center;
-        padding: 10px;
-        & span { display: none; }
-      }
-    }
-  }
+  .app-layout { flex-direction: column; }
+  .app-content { width: 100%; padding: 16px 16px calc(72px + env(safe-area-inset-bottom)); }
 }

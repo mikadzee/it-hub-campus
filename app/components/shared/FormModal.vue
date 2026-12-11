@@ -37,14 +37,28 @@ import { useFormModalStore } from "~/stores/form-modal";
 
 const modal = useFormModalStore();
 const dialog = ref<HTMLDialogElement>();
+const { data } = useCampusAccount();
 const values = reactive<Record<string, string>>({});
+watchEffect(() => {
+  const account = data.value?.account;
+  for (const field of modal.fields) {
+    if (!(field.name in values) && typeof account?.[field.name] === 'string') {
+      values[field.name] = String(account[field.name]);
+    }
+  }
+});
 const message = ref("");
 
 onMounted(() => dialog.value?.showModal());
 
-function save() {
-  // ждем
-  message.value = "Сохранение пока не подключено.";
+async function save() {
+  try {
+    await $fetch('/api/account/profile', { method: 'PATCH', body: values });
+    await refreshNuxtData('campus-account');
+    modal.close();
+  } catch {
+    message.value = "Не удалось сохранить профиль. Проверьте данные и повторите попытку.";
+  }
 }
 </script>
 

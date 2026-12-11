@@ -86,6 +86,15 @@
     </symbol>
 
     <!-- ADMIN -->
+    <symbol id="icon-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+      <path d="M21 11a8 8 0 0 1-8 8H5l-3 2 1-6a8 8 0 0 1 8-12h2a8 8 0 0 1 8 8Z" />
+    </symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <path d="M4 6h5m5 0h6M4 12h10m5 0h1M4 18h2m5 0h9" />
+      <circle cx="11.5" cy="6" r="2.5" />
+      <circle cx="16.5" cy="12" r="2.5" />
+      <circle cx="8.5" cy="18" r="2.5" />
+    </symbol>
     <symbol id="icon-admin" viewBox="0 0 24 24" fill="none">
       <path
           d="M12 3L20 6V11C20 16 16.6 19 12 21C7.4 19 4 16 4 11V6L12 3Z"

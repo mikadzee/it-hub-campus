@@ -1,7 +1,3 @@
 <template>
-  <NuxtLink to="/" class="logo">
-    <img src="/images/logos/campus-logo.svg" alt="logo">
-  </NuxtLink>
+  <NuxtLink to="/" class="social-wordmark"><i class="desktop-mark" aria-hidden="true">it</i>ITHub <span>Socialnet</span></NuxtLink>
 </template>
-
-<style lang="less" scoped src="./logo.less"></style>

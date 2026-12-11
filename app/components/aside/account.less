@@ -3,3 +3,17 @@
   flex-direction: column;
   gap: 8px;
 }
+@media (max-width: 700px) {
+  .account {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 2px;
+  }
+  .link-aside {
+    gap: 4px;
+    padding: 5px;
+    & > span { font-size: 12px; }
+    & > svg { width: 15px; height: 15px; }
+  }
+}

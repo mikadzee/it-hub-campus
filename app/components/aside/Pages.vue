@@ -1,12 +1,10 @@
 <template>
-  <nav class="nav">
+  <nav class="nav" aria-label="Разделы кампуса">
     <ul class="list">
-      <li v-for="page in pages">
+      <li v-for="page in pages" :key="page.id">
         <NuxtLink class="link-aside"
                   :to="page.path"
-                  :title="page.name"
-                  :key="page.id"
-        >
+                  :title="page.name">
           <SvgIcon :icon="page.icon" />
 
           <span>

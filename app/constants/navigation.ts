@@ -12,6 +12,8 @@ export const pages:Page[] = [
     icon: 'icon-home',
     path: '/'
   },
+  { id: 8, name: "Сообщества", icon: "icon-users", path: "/communities" },
+  { id: 7, name: "Чаты", icon: "icon-chat", path: "/chats" },
   {
     id: 2,
     name: 'События',
