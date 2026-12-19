@@ -1,22 +1,19 @@
 import { createEventStream } from 'h3';
+import { campusLiveState } from '../../utils/campus-live-state';
 
 export default defineEventHandler(event => {
   const { id } = requireCampusAccount(event);
-  const db = campusDb();
-  const snapshot = db.prepare(`
-    SELECT coalesce(max(m.id), 0) AS latest, count(DISTINCT c.id) AS chats
-    FROM direct_chats c LEFT JOIN chat_messages m ON c.id = m.chat_id
-    WHERE c.user_a = ? OR c.user_b = ?
-  `);
-  const reads = db.prepare('SELECT coalesce(sum(read_a + read_b), 0) AS total FROM direct_chats WHERE user_a = ? OR user_b = ?');
-  const state = () => JSON.stringify([snapshot.get(id, id), reads.get(id, id)]);
-  let previous = state();
+  setResponseHeader(event, 'X-Accel-Buffering', 'no');
   const stream = createEventStream(event);
   const started = Date.now();
   let active = true;
+  let previous = '';
   let heartbeat = started;
-  const timer = setInterval(async () => {
-    if (!active) return;
+  let timer: ReturnType<typeof setInterval>;
+  let running = false;
+  async function update() {
+    if (!active || running) return;
+    running = true;
     try {
       if (Date.now() - started > 55_000 || currentAccount(event)?.id !== id) {
         active = false;
@@ -24,10 +21,10 @@ export default defineEventHandler(event => {
         await stream.close();
         return;
       }
-      const next = state();
+      const next = JSON.stringify(campusLiveState(id));
       if (next !== previous) {
         previous = next;
-        await stream.push({ event: 'changed', data: '{}' });
+        await stream.push({ event: 'changed', data: next });
       }
       if (Date.now() - heartbeat >= 15_000) {
         heartbeat = Date.now();
@@ -37,8 +34,11 @@ export default defineEventHandler(event => {
       active = false;
       clearInterval(timer);
       await stream.close().catch(() => undefined);
-    }
-  }, 2000);
+    } finally { running = false; }
+  }
+  timer = setInterval(update, 1000);
   stream.onClosed(() => { active = false; clearInterval(timer); });
-  return stream.send();
+  const response = stream.send();
+  void update();
+  return response;
 });

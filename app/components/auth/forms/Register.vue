@@ -1,45 +1,78 @@
+<script setup lang="ts">
+import Account from '~/components/auth/forms/steps/Account.vue';
+import { interestGroups, skillGroups } from '#shared/profile-options';
+const destination = useAuthDestination();
+const selectedCampus = useState<string>('selected-campus', () => '');
+const campusCookie = useCookie<string | null>('ithub-view-campus', {path:'/',sameSite:'lax',maxAge:60*60*24*365});
+const step = ref(1);
+const passwords = ref<{ name: string; email: string; password: string }>();
+const form = reactive({ city: '', college: '', direction: '', course: '', group: '', interests: [] as string[], skills: [] as string[], directoryVisible: true, avatar: '' });
+type Group = { city: string; college: string; name: string; direction: string | null; course: string | null };
+const { data, status, error: locationError, refresh } = await useFetch<Group[]>('/api/campus/academic', { default: () => [] });
+const unique = (values: Array<string | null>) => [...new Set(values.filter(Boolean))] as string[];
+const cities = computed(() => unique(data.value.map(item => item.city)));
+const byCity = computed(() => data.value.filter(item => item.city === form.city));
+const colleges = computed(() => unique(byCity.value.map(item => item.college)));
+const byCollege = computed(() => byCity.value.filter(item => item.college === form.college));
+const directions = computed(() => unique(byCollege.value.map(item => item.direction)));
+const byDirection = computed(() => byCollege.value.filter(item => !form.direction || item.direction === form.direction));
+const courses = computed(() => unique(byDirection.value.map(item => item.course)));
+const groups = computed(() => byDirection.value.filter(item => !form.course || item.course === form.course));
+const error = ref('');
+const pending = ref(false);
+function first(value: { name: string; email: string; password: string }) {
+  passwords.value = { name: value.name, email: value.email, password: value.password };
+  step.value = 2;
+}
+async function submit() {
+  if (!passwords.value || !form.group || pending.value) return;
+  pending.value = true; error.value = '';
+  try {
+    await $fetch('/api/account/register', { method: 'POST', body: { ...passwords.value, ...form } });
+    selectedCampus.value=form.city;
+    campusCookie.value=form.city;
+    await navigateTo(destination.value ?? '/profile', { external: true });
+  } catch (failure) {
+    error.value = (failure as { statusCode?: number }).statusCode === 409
+      ? 'Этот адрес уже зарегистрирован.' : 'Не удалось создать аккаунт. Проверьте данные.';
+  } finally { pending.value = false; }
+}
+</script>
 <template>
-  <div class="registration">
-    <Progressbar :step="currentStep" />
-
-    <Account v-show="currentStep === 1" @data="nextStep"/>
-    <College v-show="currentStep === 2" @data="nextStep"/>
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <button v-if="currentStep === 2" class="back" @click="currentStep = 1">← Назад к аккаунту</button>
+  <div class="v4-stack">
+    <p class="v4-muted">Шаг {{ step }} из 5 · {{ ['Аккаунт','Учебная группа','Интересы и навыки','Аватар','Подтверждение'][step - 1] }}</p>
+    <progress :value="step" max="5" :aria-label="'Шаг ' + step + ' из 5'" />
+    <Account v-show="step === 1" @data="first" />
+    <form v-if="step === 2" class="v4-form" @submit.prevent="step = 3">
+      <h2>Учебная информация</h2>
+      <p v-if="status === 'pending'">Загружаем справочник…</p>
+      <p v-else-if="locationError" role="alert">Справочник недоступен. <button class="v4-button" type="button" @click="refresh()">Повторить</button></p>
+      <p v-else-if="!cities.length">Учебные группы ещё не добавлены. Обратись к администратору кампуса.</p>
+      <template v-else>
+        <label>Город<select v-model="form.city" required @change="form.college = ''; form.direction = ''; form.course = ''; form.group = ''"><option value="">Выбери город</option><option v-for="city in cities" :key="city">{{ city }}</option></select></label>
+        <label>Колледж<select v-model="form.college" required :disabled="!form.city" @change="form.direction = ''; form.course = ''; form.group = ''"><option value="">Выбери колледж</option><option v-for="college in colleges" :key="college">{{ college }}</option></select></label>
+        <label v-if="directions.length">Направление<select v-model="form.direction" @change="form.course = ''; form.group = ''"><option value="">Все направления</option><option v-for="direction in directions" :key="direction">{{ direction }}</option></select></label>
+        <label v-if="courses.length">Курс<select v-model="form.course" @change="form.group = ''"><option value="">Все курсы</option><option v-for="course in courses" :key="course">{{ course }}</option></select></label>
+        <label>Учебная группа<select v-model="form.group" required :disabled="!form.college"><option value="">Выбери группу</option><option v-for="group in groups" :key="group.name">{{ group.name }}</option></select></label>
+      </template>
+      <button class="v4-button primary" :disabled="!form.group">Продолжить</button>
+    </form>
+    <form v-if="step === 3" class="v4-form" @submit.prevent="step = 4">
+      <h2>Интересы и навыки</h2><p class="v4-muted">Их можно добавить или изменить позже в профиле.</p>
+      <CampusProfileSelect v-model="form.interests" label="Интересы" placeholder="Например, спорт или музыка" :groups="interestGroups" />
+      <CampusProfileSelect v-model="form.skills" label="Навыки" placeholder="Например, JavaScript или Figma" :groups="skillGroups" />
+      <CampusCheckbox v-model="form.directoryVisible">Разрешить студентам находить мой профиль</CampusCheckbox>
+      <button class="v4-button primary">Продолжить</button>
+    </form>
+    <form v-if="step === 4" class="v4-form" @submit.prevent="step = 5">
+      <CampusAvatarPicker v-model="form.avatar"/>
+      <button class="v4-button primary">Продолжить</button>
+    </form>
+    <form v-if="step === 5" class="v4-form" @submit.prevent="submit">
+      <h2>Подтверди данные</h2><p>{{ passwords?.name }} · {{ passwords?.email }}</p><p>{{ form.city }} · {{ form.college }} · {{ form.group }}</p>
+      <button class="v4-button primary" :disabled="pending">{{ pending ? 'Создаём аккаунт…' : 'Создать аккаунт' }}</button>
+    </form>
+    <p v-if="error" class="v4-error" role="alert">{{ error }}</p>
+    <button v-if="step > 1" type="button" class="v4-button" :disabled="pending" @click="step--; error = ''">Назад</button>
   </div>
 </template>
-
-<script setup>
-  import Progressbar from "~/components/auth/Progressbar.vue";
-  import Account from "~/components/auth/forms/steps/Account.vue";
-  import College from "~/components/auth/forms/steps/College.vue";
-
-  const currentStep = ref(1);
-  const data = reactive({});
-
-  const error = ref("");
-  const pending = ref(false);
-
-  async function nextStep(e) {
-    if(e?.type === "account") {
-      Object.assign(data, e);
-      return currentStep.value = 2
-    }
-    if(e?.type === "college") {
-      if (pending.value) return;
-      pending.value = true;
-      error.value = "";
-      try {
-        await $fetch('/api/account/register', { method: 'POST', body: { ...data, ...e } });
-        await refreshNuxtData('campus-account');
-        await navigateTo('/profile');
-      } catch (reason) {
-        error.value = reason?.statusCode === 409
-          ? "Этот адрес уже зарегистрирован."
-          : "Не удалось создать аккаунт. Проверьте введённые данные.";
-      } finally {
-        pending.value = false;
-      }
-    };
-  }
-</script>

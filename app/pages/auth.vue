@@ -1,5 +1,5 @@
 <template>
-  <div class="auth">
+  <div class="auth" data-campus-motion-root>
     <Wrapper />
   </div>
 </template>
@@ -8,3 +8,7 @@
 import Wrapper from "~/components/auth/Wrapper.vue";
 definePageMeta({ layout: "auth" });
 </script>
+
+<style scoped>
+.auth { display: flow-root; min-height: 100dvh; background: #f4f7f2; }
+</style>

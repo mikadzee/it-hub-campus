@@ -1,8 +1,10 @@
+import type { CampusRole } from '#shared/campus-roles';
+
 export interface CampusAccount {
   id: number;
   name: string;
   email: string;
-  role: 'student' | 'admin';
+  role: CampusRole;
   city: string;
   college: string;
   group: string;

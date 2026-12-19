@@ -11,6 +11,7 @@ watch(() => route.fullPath, () => modal.close());
 
 <template>
   <NuxtLayout>
+    <span class="campus-reading-progress" aria-hidden="true"></span>
     <NuxtPage />
   </NuxtLayout>
   <SvgSprite />
@@ -19,5 +20,6 @@ watch(() => route.fullPath, () => modal.close());
 
 <style lang="less">
 @import "./assets/styles/main.less";
+@import "./assets/styles/campus-motion.less";
 
 </style>

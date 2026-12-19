@@ -11,7 +11,7 @@
     --campus-action: #315d43;
   }
 
-  .app-layout > .aside-app { flex-basis: clamp(200px, 16vw, 244px); }
+  .app-layout > .aside-app { flex-basis: clamp(180px, 14vw, 222px); }
   .app-layout > .aside-app > .container { padding: 20px 14px; background: #fff; }
   .aside-app .social-wordmark { display: flex; align-items: center; gap: 3px; padding: 5px 8px; font-size: 19px; }
   .desktop-mark {
@@ -33,7 +33,6 @@
   .app-layout .link-aside:hover { background: #f1f5ee; }
   .app-layout .account { border-top: 1px solid var(--campus-border); padding-top: 12px; }
 
-  .app-layout > .app-content { padding-top: 12px; }
   .app-layout .social-header { min-height: 58px; margin-bottom: 24px; }
   .desktop-breadcrumb { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--campus-muted); }
   .desktop-breadcrumb strong { color: var(--campus-text); }
@@ -47,18 +46,8 @@
 .directory-art { display: none; }
 
 @media (min-width: 1000px) {
-  .app-layout .people-page,
-  .app-layout .campus-directory,
-  .app-layout .event-board,
-  .app-layout .communities,
-  .app-layout .profile-page { max-width: 1160px; margin-inline: auto; }
+  .app-layout .profile-page { max-width: none; }
 
-  .app-layout .people-hero {
-    padding: 38px clamp(28px, 4vw, 58px);
-    background: radial-gradient(ellipse at 86% 32%, #dae9d4, transparent 53%), #fdfefa;
-  }
-  .app-layout .people-hero h1 { font-size: clamp(36px, 4.1vw, 64px); }
-  .app-layout .people-search { box-shadow: 0 7px 20px #2345300e; }
   .app-layout .people-shelves { gap: 16px; }
   .app-layout .people-shelves > section,
   .app-layout .people-collections > section { padding: clamp(17px, 2vw, 25px); }
@@ -67,20 +56,10 @@
   .app-layout .student-card { padding: 19px; transition: border-color 150ms ease; }
   .app-layout .student-card .people-avatar { width: 43px; height: 43px; }
 
-  .app-layout .directory-hero {
-    padding: 0 0 19px;
-    background: transparent;
-    border-radius: 0;
-    border-bottom: 1px solid var(--campus-border);
-  }
-  .app-layout .directory-hero h1,
-  .app-layout .events-header h1 { font-size: clamp(36px, 4vw, 60px); line-height: 1.05; }
   .app-layout .directory-results { gap: 14px; align-items: stretch; }
   .app-layout .directory-item { padding: 18px; align-content: start; }
-  .app-layout .directory-item h2 { font-size: clamp(20px, 2.2vw, 29px); line-height: 1.15; }
   .app-layout .directory-item p { color: var(--campus-muted); }
   .app-layout .directory-open { padding-top: 6px; }
-  .app-layout [data-section="projects"] .directory-results { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
   .app-layout [data-section="projects"] .directory-art {
     display: grid;
     place-items: center;
@@ -95,51 +74,8 @@
     background: repeating-linear-gradient(124deg, transparent 0 19px, #57496b18 20px 21px), #eee9f4;
   }
   .directory-art > svg { width: 32px; height: 32px; }
-  .app-layout [data-section="ideas"] .topic-shelf { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 10px; }
-  .app-layout [data-section="ideas"] .topic-tile { padding: 16px; }
-  .app-layout [data-section="ideas"] .directory-item {
-    grid-template-columns: 44px minmax(0, 1fr);
-    column-gap: 16px;
-    border-inline-start: 1px solid var(--campus-border);
-    border-radius: 12px;
-  }
-  .app-layout [data-section="ideas"] .directory-item:hover { border-color: var(--campus-accent); }
-  .app-layout [data-section="ideas"] .directory-item > :not(.directory-art) { grid-column: 2; }
-  .app-layout [data-section="ideas"] .directory-art {
-    display: grid;
-    place-items: center;
-    aspect-ratio: 1;
-    grid-column: 1;
-    grid-row: 1 / span 2;
-    border-radius: 12px;
-    background: #f0e7d9;
-    color: #715432;
-  }
-  .app-layout [data-section="ideas"] .directory-art > svg { width: 23px; height: 23px; }
-
-  .app-layout .events-header { background: transparent; padding: 0; border-radius: 0; border-bottom: 1px solid var(--campus-border); }
-  .app-layout .event-feature {
-    min-height: 230px;
-    padding: 28px;
-    border: 1px solid #ddd6ec;
-    background: repeating-radial-gradient(ellipse at 85% 50%, #765d9820 0 1px, transparent 2px 15px), linear-gradient(110deg, #f8f6fc 30%, #e8def2);
-  }
-  .app-layout .event-feature h2 { max-width: 570px; font-size: clamp(29px, 3.4vw, 48px); letter-spacing: -.05em; }
-  .app-layout .event-feature > span { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #fff; flex: none; }
-  .app-layout .event-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 14px; }
-  .app-layout .event-grid .event { padding: 19px; }
-  .app-layout .event .bookmark { right: 23px; top: 23px; width: 37px; height: 37px; }
-
-  .app-layout .community-hero { padding: 34px; min-height: 180px; }
-  .app-layout .community-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 12px; }
-  .app-layout .community-card { min-height: 204px; align-content: start; padding: 20px; background: #fff; }
-  .app-layout .community-card > svg { box-sizing: content-box; padding: 11px; border-radius: 12px; background: #e8f0e6; }
-  .app-layout .community-card[data-accent="lilac"] > svg { background: #eee7f6; }
-  .app-layout .community-card[data-accent="peach"] > svg { background: #f3e7d8; }
-  .app-layout .community-card > button { border-radius: 22px; }
-
-  .app-layout .chat-signin { max-width: 1160px; min-height: 220px; align-content: center; padding: 28px; background: linear-gradient(120deg, #fff 45%, #e9f1e7); }
-  .app-layout .chat-layout { grid-template-columns: minmax(240px, 33%) minmax(0, 1fr); height: calc(100dvh - 122px); min-height: 480px; border-radius: 16px; }
+  .app-layout .chat-signin { max-width: none; min-height: 220px; align-content: center; padding: 28px; background: linear-gradient(120deg, #fff 45%, #e9f1e7); }
+  .app-layout .chat-layout { max-width: none; grid-template-columns: clamp(240px, 28%, 360px) minmax(0, 1fr); height: calc(100dvh - 122px); min-height: 480px; border-radius: 16px; }
   .app-layout .chat-directory { padding: 18px; }
   .app-layout .chat-directory h1 { font-size: 30px; letter-spacing: -.04em; }
   .app-layout .chat-thread { background: #f5f8f3; }
@@ -150,7 +86,7 @@
   .app-layout .chat-bubble.mine { background: #e7f0e3; border-color: #cadac5; }
   .app-layout .thread-link { border-radius: 9px; border-bottom-color: transparent; }
   .app-layout .thread-link:hover,
-  .app-layout .thread-link[aria-current] { background: #ebf2e8; }
+  .app-layout .thread-link[aria-current="page"] { background: #ebf2e8; }
   .app-layout .discussion-thread > .idea-discussion { min-height: 0; border-radius: 0; }
 
   .app-layout .profile-cover {
@@ -171,7 +107,7 @@
 @media (min-width: 1000px) {
   .app-layout .admin-page,
   .app-layout .settings-page,
-  .app-layout .notifications-page { max-width: 1000px; margin-inline: auto; }
+  .app-layout .notifications-page { max-width: none; }
   .app-layout :is(.admin-page, .settings-page, .notifications-page) > h1 {
     padding-bottom: 17px;
     margin-bottom: 16px;
@@ -188,7 +124,7 @@
     border-radius: 0;
     padding-inline: 0;
   }
-  .app-layout .settings-page > .campus-panel { max-width: 680px; padding: 24px; justify-items: start; }
+  .app-layout .settings-page > .campus-panel { padding: 24px; justify-items: start; }
   .app-layout .settings-page label { display: flex; align-items: baseline; gap: 8px; }
   .app-layout .settings-page input { accent-color: var(--campus-action); }
 }

@@ -26,6 +26,40 @@ a { color: inherit; }
   &[aria-pressed="true"], &.primary { background: var(--campus-action); border-color: transparent; color: #fff; }
 }
 .campus-input { width: 100%; min-width: 0; min-height: 44px; padding: 8px 12px; color: inherit; background: var(--campus-surface); border: 1px solid var(--campus-border); border-radius: 12px; }
+.campus-board {
+  min-width: 0;
+  padding: clamp(14px, 2.35vw, 32px);
+  border: 1px solid var(--campus-border);
+  border-radius: 18px;
+  background: var(--campus-surface);
+  overflow-wrap: anywhere;
+}
+.campus-board-header {
+  display: grid;
+  align-items: center;
+  gap: 18px;
+  & h1 { margin: 0; font-size: clamp(26px, 2.5vw, 37px); line-height: 1.12; letter-spacing: -.042em; }
+  & p { margin-top: 6px; color: var(--campus-muted); font-size: 14px; line-height: 1.5; }
+}
+@media (min-width: 1000px) {
+  .campus-board-header:has(.campus-photo) { grid-template-columns: minmax(0, 1fr) minmax(200px, 29%); min-height: 146px; }
+}
+.campus-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  & > input[type="search"] { flex: 1 1 210px; }
+  & > .campus-filter, & > .campus-button { font-size: 13px; }
+}
+.campus-filter {
+  width: auto;
+  max-width: 100%;
+  border-radius: 9px;
+  font-size: 13px;
+  &:focus-visible { outline-offset: 2px; }
+}
+.campus-back { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 6px; color: var(--campus-accent); font-size: 13px; font-weight: 800; }
 .campus-list { display: grid; gap: 12px; margin-block: 16px; }
 .campus-row { display: flex; justify-content: space-between; align-items: start; gap: 14px; }
 .campus-section { margin-top: 30px; }
@@ -95,6 +129,23 @@ a { color: inherit; }
   & > header > button { border: 0; background: transparent; font-size: 23px; width: 44px; height: 44px; }
   & > input { min-width: 0; padding: 10px 12px; border: 1px solid var(--campus-border); border-radius: 9px; background: var(--campus-bg); }
 }
-@media (min-width: 701px) { .header-brand { display: none; } }
+.mobile-header-title { display: none; }
+@media (max-width: 700px) {
+  .mobile-header-title { display: grid; justify-items: start; gap: 2px; }
+  .mobile-header-title > .social-wordmark { font-size: 17px; }
+  .mobile-header-section { color: var(--campus-accent); font-size: 12px; font-weight: 800; }
+}
 
 @import "./desktop.less";
+
+@import "./campus-v4.less";
+
+@import "./campus-v5.less";
+
+@import "./campus-v6.less";
+
+@import "./campus-v7.less";
+
+@import "./campus-v8.less";
+
+@import "./campus-v9.less";

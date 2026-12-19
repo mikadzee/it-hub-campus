@@ -10,7 +10,10 @@ export default defineEventHandler(async event => {
   }
   if (typeof body?.joined !== 'boolean') throw createError({ statusCode: 400, statusMessage: 'Invalid membership' });
   if (body.joined) {
-    db.prepare('INSERT OR IGNORE INTO community_members VALUES (?, ?, ?)').run(slug!, city, account.id);
+    db.prepare(`
+      INSERT OR IGNORE INTO community_members (slug, city, account_id, read_id)
+      SELECT ?, ?, ?, coalesce(max(id),0) FROM community_messages WHERE slug=? AND city=?
+    `).run(slug!, city, account.id, slug!, city);
   } else {
     db.prepare('DELETE FROM community_members WHERE slug = ? AND city = ? AND account_id = ?').run(slug!, city, account.id);
   }

@@ -1,0 +1,81 @@
+@media (prefers-reduced-motion: no-preference) {
+  // Press and hover are kept separate so feedback also works on touch.
+  :where(.v4-button, .v8-send, .discussion-send, .community-action, .idea-like, .v8-chat-icon-button) {
+    transition: translate 170ms ease-out, scale 135ms ease, background-color 160ms ease, box-shadow 170ms ease, border-color 160ms ease;
+  }
+  :where(.v4-button, .v8-send, .discussion-send, .community-action, .idea-like, .v8-chat-icon-button):active:not(:disabled) {
+    scale: .96;
+  }
+
+  :where(.v4-input, .v4-shell input, .v4-shell select, .v4-shell textarea):focus-visible {
+    animation: campus-field-focus 260ms ease-out;
+  }
+
+  :where(.v4-toolbar, .v8-chat-filters, .v4-inline) > button[aria-pressed=true]:focus {
+    animation: campus-selection 210ms cubic-bezier(.2,.7,.25,1.3);
+  }
+
+  :where(dialog[open], [popover]:popover-open) {
+    animation: campus-popup 205ms cubic-bezier(.2,.72,.26,1) both;
+  }
+  dialog[open]::backdrop { animation: campus-curtain 190ms ease-out both; }
+
+  :where(.v4-error, [role=status]):not(:empty) {
+    animation: campus-feedback 225ms ease-out both;
+  }
+
+  :where(.v4-panel, .v7-block, .idea-list-entry) {
+    transition: border-color 210ms ease-out, box-shadow 210ms ease-out;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :where(.v4-button, .community-action, .idea-like):hover:not(:disabled) { translate: 0 -1px; }
+    :where(.v4-sidebar nav a, .v4-mobile-nav a, .v8-conversation) {
+      transition: background-color 165ms ease-out, color 165ms ease-out;
+    }
+    :where(.v4-sidebar nav a, .v4-mobile-nav a, .v4-link, .v4-button) :where(svg, .campus-glyph) {
+      transition: translate 185ms ease-out, scale 185ms ease-out;
+    }
+    :where(.v4-sidebar nav a, .v4-mobile-nav a, .v4-link, .v4-button):hover :where(svg, .campus-glyph) {
+      translate: 0 -2px;
+      scale: 1.06;
+    }
+    :where(.v4-panel, .v7-block, .idea-list-entry):has(:where(a, button):hover) {
+      border-color: #dfc7ec;
+      box-shadow: 0 7px 22px #3220470c;
+    }
+    :where(.v4-event-media, .v7-project-picture, .v6-news-card) { overflow: clip; }
+    :where(.v4-event-media, .v7-project-picture, .v6-news-card) img { transition: scale 420ms ease-out; }
+    :where(a, article):hover :where(.v4-event-media, .v7-project-picture, .v6-news-card) img { scale: 1.035; }
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .campus-reading-progress {
+      position: fixed; top: 0; inset-inline: 0; z-index: 20; height: 2px; pointer-events: none;
+      background: linear-gradient(90deg, #7922ad, #c888e6); transform-origin: left center;
+      animation: campus-read linear both; animation-timeline: scroll(root block);
+    }
+  }
+
+  [data-campus-light] { position: relative; isolation: isolate; overflow: clip; }
+  [data-campus-light]::before {
+    content: ''; pointer-events: none; position: absolute; inset: 0; z-index: -1;
+    background: radial-gradient(ellipse at var(--light-x, 80%) var(--light-y, 45%), #c484ff32, transparent 53%);
+    opacity: 0; transition: opacity 240ms ease-out;
+  }
+  [data-campus-light][data-pointer-active]::before { opacity: 1; }
+}
+
+@keyframes campus-field-focus { from { box-shadow: 0 0 0 0 #ac55db55; } to { box-shadow: 0 0 0 5px #ac55db00; } }
+@keyframes campus-selection { 50% { scale: 1.04; } }
+@keyframes campus-popup { from { opacity: .45; translate: 0 6px; scale: .98; } }
+@keyframes campus-curtain { from { opacity: 0; } }
+@keyframes campus-feedback { from { opacity: .55; translate: 0 -3px; } }
+@keyframes campus-read { from { scale: 0 1; } to { scale: 1 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .v4-shell :is(.v8-message-row, .v4-skeleton, .v6-live-dot, .v8-live-toast, .v4-button, .community-card) {
+    animation: none !important;
+    transition: none !important;
+  }
+}

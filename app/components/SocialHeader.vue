@@ -19,7 +19,10 @@ async function findStudents() {
 
 <template>
   <header class="social-header">
-    <NuxtLink class="social-wordmark header-brand" to="/">ITHub <span>Socialnet</span></NuxtLink>
+    <div class="mobile-header-title">
+      <NuxtLink class="social-wordmark" to="/">ITHub <span>Socialnet</span></NuxtLink>
+      <span v-if="section" class="mobile-header-section">{{ section }}</span>
+    </div>
     <nav v-if="section" class="desktop-breadcrumb" aria-label="Текущий раздел">
       <NuxtLink to="/">Кампус</NuxtLink><span aria-hidden="true">/</span><strong aria-current="location">{{ section }}</strong>
     </nav>

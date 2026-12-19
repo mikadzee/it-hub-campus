@@ -1,22 +1,29 @@
 <script setup lang="ts">
 import SvgIcon from '~/components/shared/SvgIcon.vue';
-const { data } = await useCampusAccount();
+const route = useRoute();
 const links = [
   { to: '/', label: 'Лента', icon: 'icon-home' },
   { to: '/students', label: 'Люди', icon: 'icon-users' },
   { to: '/chats', label: 'Чаты', icon: 'icon-chat' },
   { to: '/profile', label: 'Профиль', icon: 'icon-profile' },
 ];
+function currentSection(path: string) {
+  return route.path === path || (path !== '/' && route.path.startsWith(path + '/')) || (path === '/profile' && route.path === '/settings');
+}
 </script>
 
 <template>
   <nav class="mobile-dock" aria-label="Разделы Socialnet">
-    <NuxtLink v-for="link in links.slice(0, 2)" :key="link.to" :to="link.to">
-      <SvgIcon :icon="link.icon" /><span>{{ link.label }}</span>
+    <NuxtLink v-for="link in links.slice(0, 2)" :key="link.to" :to="link.to" class="mobile-dock-tab"
+      :aria-current="currentSection(link.to) ? (route.path === link.to ? 'page' : 'location') : undefined">
+      <span class="dock-icon"><SvgIcon :icon="link.icon" aria-hidden="true" /></span>
+      <span>{{ link.label }}</span>
     </NuxtLink>
-    <NuxtLink class="compose-link" :to="data?.account ? '/?compose=1' : '/auth'" aria-label="Создать публикацию">+</NuxtLink>
-    <NuxtLink v-for="link in links.slice(2)" :key="link.to" :to="link.to">
-      <SvgIcon :icon="link.icon" /><span>{{ link.label }}</span>
+    <CampusCreateMenu dock />
+    <NuxtLink v-for="link in links.slice(2)" :key="link.to" :to="link.to" class="mobile-dock-tab"
+      :aria-current="currentSection(link.to) ? (route.path === link.to ? 'page' : 'location') : undefined">
+      <span class="dock-icon"><SvgIcon :icon="link.icon" aria-hidden="true" /></span>
+      <span>{{ link.label }}</span>
     </NuxtLink>
   </nav>
 </template>
@@ -34,28 +41,29 @@ const links = [
     padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
     background: var(--campus-surface);
     border-top: 1px solid var(--campus-border);
-    & > a {
+    & > .mobile-dock-tab {
       display: grid;
       justify-items: center;
       align-content: center;
-      gap: 4px;
-      min-height: 48px;
+      gap: 3px;
+      min-height: 52px;
       color: var(--campus-muted);
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 750;
-      &.is-active { color: var(--campus-accent); }
-      & > .icon { width: 21px; height: 21px; }
+      text-decoration: none;
+      &:focus-visible { outline-offset: -2px; border-radius: 10px; }
+      &[aria-current] { color: #254c36; font-weight: 850; }
+      &[aria-current] > .dock-icon { background: #dcebd8; box-shadow: inset 0 0 0 1px #bdd1b8; }
     }
-    & > .compose-link {
-      justify-self: center;
-      width: 46px;
-      min-height: 46px;
-      border-radius: 50%;
-      background: #232720;
-      color: white;
-      font-size: 26px;
-      font-weight: 500;
+    & .dock-icon {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 28px;
+      border-radius: 9px;
+      & > .icon { width: 20px; height: 20px; }
     }
+
   }
 }
 </style>
