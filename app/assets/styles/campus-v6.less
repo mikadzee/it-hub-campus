@@ -121,7 +121,12 @@
 .v6-campus-trigger svg { width:23px;height:23px;flex:none;color:var(--v4-primary); }
 .v5-collapse { border:0;justify-content:flex-start;padding-inline:8px; }
 .v4-shell.sidebar-collapsed .v5-collapse,.v4-shell.sidebar-collapsed .v6-campus-trigger { justify-content:center; }
-.v6-mobile-campus { display:none; }
+.v6-mobile-campus, .v6-mobile-chats { display:none; }
+@media (max-width:840px) {
+  .v6-mobile-chats { display:inline-grid; }
+  .v6-mobile-chats.is-active { color:var(--v4-primary); background:#eee7f6; }
+  .v6-mobile-chats + .v4-top-utility { margin-inline-start:0; }
+}
 .v6-campus-dialog { width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 28px);margin:auto;border:1px solid var(--v4-line);border-radius:18px;background:#fff;color:var(--v4-ink);padding:20px;box-shadow:0 15px 70px #20182d55; }
 .v6-campus-dialog::backdrop { background:#23152c70; }
 .v6-campus-dialog form { display:grid;gap:14px; }

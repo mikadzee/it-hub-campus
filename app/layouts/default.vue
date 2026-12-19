@@ -65,6 +65,7 @@ const section = computed(() => route.path.startsWith('/profile/') || route.path.
         <NuxtLink class="v4-top-brand" to="/">IThub Socialnet</NuxtLink>
         <div class="v4-crumb"><NuxtLink to="/">Кампус</NuxtLink><span>/</span><strong>{{ section }}</strong></div>
         <button type="button" class="v6-mobile-campus v6-icon-button" aria-label="Сменить кампус" title="Сменить кампус" @click="campusPicker?.open()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/></svg></button>
+        <NuxtLink v-if="account" class="v6-mobile-chats v6-icon-button" to="/chats" aria-label="Сообщения" title="Сообщения"><SvgIcon icon="icon-chat" /></NuxtLink>
         <CampusNotificationPanel v-if="account" class="v4-top-utility" :alerts="alerts" :unread="unread" :chat-unread="chatUnread" />
         <NuxtLink v-if="!account" to="/auth" class="v4-button primary v4-top-utility">Войти</NuxtLink>
       </header>
