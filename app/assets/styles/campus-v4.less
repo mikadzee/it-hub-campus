@@ -59,6 +59,13 @@
 .v4-badge { align-self: start; justify-self: start; width: fit-content; padding: 4px 7px; border-radius: 7px; color: #6a2484; background: var(--v4-soft); font-size: 12px; font-weight: 750; }
 .v4-link { color: var(--v4-primary); font-weight: 750; }
 .v4-link:hover { text-decoration: underline; }
+.icon.campus-link-arrow {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  flex: none;
+  vertical-align: -.13em;
+}
 .v4-cover { width: 100%; height: auto; aspect-ratio: 16/10; display: block; object-fit: cover; background: var(--v4-nav); }
 .v4-event-card { padding: 0; overflow: hidden; }
 .v4-event-card > div { padding: 12px; }
@@ -110,9 +117,30 @@
   .v4-global-search input { padding-inline: 5px; }
   .v4-top .v4-button { min-width: 38px; padding-inline: 6px; }
   .v4-content { padding: 16px 12px calc(88px + env(safe-area-inset-bottom)); }
-  .v4-mobile-nav { position: fixed; z-index: 5; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #fff; border-top: 1px solid var(--v4-line); padding: 5px 0 calc(5px + env(safe-area-inset-bottom)); }
-  .v4-mobile-nav a { min-height: 45px; display: grid; justify-items: center; align-content: center; gap: 3px; font-size: 10px; }
-  .v4-mobile-nav a.is-active:not([href="/"]), .v4-mobile-nav a.is-exact-active { color: var(--v4-primary); font-weight: 850; }
+  .v4-mobile-nav {
+    position: fixed;
+    z-index: 5;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    background: #fff;
+    border-top: 1px solid var(--v4-line);
+    padding: 5px max(6px, env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  }
+  .v4-mobile-nav a {
+    display: grid;
+    place-items: center;
+    min-height: 48px;
+    margin-inline: 3px;
+    border-radius: 14px;
+    color: var(--v4-muted);
+  }
+  .v4-mobile-nav .icon { width: 26px; height: 26px; }
+  .v4-mobile-nav a[aria-current] {
+    color: var(--v4-primary);
+    background: var(--v4-soft);
+  }
+  .v4-mobile-nav a:focus-visible { outline-offset: -2px; }
   .v4-columns, .v4-split { grid-template-columns: 1fr; }
   .v4-calendar > .day { min-height: 44px; padding: 5px; }
   .v4-calendar > .day small { display: none; }

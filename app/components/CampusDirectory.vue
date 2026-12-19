@@ -111,7 +111,7 @@ const results = computed(() => entries.value.filter(entry =>
 <template>
   <article class="campus-page campus-directory" :data-section="section">
     <template v-if="item">
-      <NuxtLink class="campus-back" :to="'/' + section">← {{ directory.title }}</NuxtLink>
+      <NuxtLink class="campus-back" :to="'/' + section"><SvgIcon icon="icon-arrow-left" class="campus-link-arrow" aria-hidden="true" /> {{ directory.title }}</NuxtLink>
       <section class="campus-board entry-board">
         <header class="campus-board-header">
           <div>
@@ -216,7 +216,7 @@ const results = computed(() => entries.value.filter(entry =>
               <h2>{{ entry.title }}</h2><p>{{ entry.description }}</p>
               <div v-if="entry.tags.length" class="directory-tags"><span v-for="tag in entry.tags" :key="tag">{{ tag }}</span></div>
               <span v-if="entry.openRole" class="open-role">Ищут: {{ entry.openRole }}</span>
-              <span class="directory-open">Посмотреть проект ↗</span>
+              <span class="directory-open">Посмотреть проект <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></span>
             </NuxtLink>
             <p v-if="contentError" class="campus-panel" role="alert">Каталог не загрузился. <button @click="refresh()">Повторить</button></p>
             <p v-else-if="!results.length" class="campus-panel">{{ mine && !query ? 'В этой подборке нет твоих проектов. Опубликуй первый или измени фильтры.' : 'По этому запросу ничего не найдено.' }}</p>

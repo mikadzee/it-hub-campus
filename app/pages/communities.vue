@@ -52,7 +52,7 @@ useHead({title:'Сообщества · IThub Socialnet'});
 </script>
 <template>
   <div class="v4-stack">
-    <NuxtLink v-if="selected" to="/communities" class="v4-link">← Все сообщества</NuxtLink>
+    <NuxtLink v-if="selected" to="/communities" class="v4-link"><SvgIcon icon="icon-arrow-left" class="campus-link-arrow" aria-hidden="true" /> Все сообщества</NuxtLink>
     <header v-else class="community-heading">
       <div>
         <h1>Сообщества</h1>

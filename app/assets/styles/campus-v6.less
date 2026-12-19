@@ -156,8 +156,8 @@
   .v6-intro:hover .v6-intro-photo img { transform:scale(1.035); }
   .v6-friend-row .v5-person-avatar,.v6-recommend-list .v5-person-avatar { transition:transform .2s; }
   .v6-friend-row:hover .v5-person-avatar,.v6-recommend-list article:hover .v5-person-avatar { transform:scale(1.08); }
-  .v6-event-row>span:last-child,.v6-team-row>span:last-child,.v6-discussion-row>span:last-child { transition:transform .2s,color .2s; }
-  .v6-event-row:hover>span:last-child,.v6-team-row:hover>span:last-child,.v6-discussion-row:hover>span:last-child { transform:translate(3px,-2px);color:var(--v4-primary); }
+  :is(.v6-event-row,.v6-team-row,.v6-discussion-row) .campus-link-arrow { transition:transform .2s,color .2s; }
+  :is(.v6-event-row,.v6-team-row,.v6-discussion-row):hover .campus-link-arrow { transform:translate(3px,-2px);color:var(--v4-primary); }
   .v6-team-row .v4-badge { transition:background .2s; }
   .v6-team-row:hover .v4-badge { background:#e9caf8; }
   .v6-news-grid article { transition:border-color .2s; }

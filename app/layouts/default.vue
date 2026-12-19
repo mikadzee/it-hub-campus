@@ -74,8 +74,14 @@ const section = computed(() => route.path.startsWith('/profile/') || route.path.
       </main>
     </div>
     <nav class="v4-mobile-nav" aria-label="Основное меню">
-      <NuxtLink v-for="item in pages" :key="item.path" :to="item.path"><SvgIcon :icon="item.icon" /><span>{{ item.name }}</span></NuxtLink>
-      <NuxtLink to="/profile"><SvgIcon icon="icon-profile" /><span>Профиль</span></NuxtLink>
+      <NuxtLink v-for="item in pages" :key="item.path" :to="item.path" :aria-label="item.name"
+        :aria-current="parent === item.path ? (route.path === item.path ? 'page' : 'location') : undefined">
+        <SvgIcon :icon="item.icon" aria-hidden="true" />
+      </NuxtLink>
+      <NuxtLink to="/profile" aria-label="Профиль"
+        :aria-current="parent === '/profile' ? (route.path === '/profile' ? 'page' : 'location') : undefined">
+        <SvgIcon icon="icon-profile" aria-hidden="true" />
+      </NuxtLink>
     </nav>
     <Transition name="v8-toast">
       <aside v-if="toast" class="v8-live-toast" role="status">

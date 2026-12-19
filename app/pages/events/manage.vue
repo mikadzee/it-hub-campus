@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SvgIcon from '~/components/shared/SvgIcon.vue';
 import { canOrganizeEvents } from '#shared/campus-roles';
 import type { CampusOpportunity } from '#shared/opportunities';
 
@@ -42,7 +43,7 @@ useHead({ title: 'Управление мероприятиями · IThub Socia
 
 <template>
   <div class="v4-stack">
-    <NuxtLink class="v4-link" to="/events">← Афиша</NuxtLink>
+    <NuxtLink class="v4-link" to="/events"><SvgIcon icon="icon-arrow-left" class="campus-link-arrow" aria-hidden="true" /> Афиша</NuxtLink>
     <header class="v4-head">
       <div><h1>Управление мероприятиями</h1><p class="v4-muted">Публикации, расписание и архив</p></div>
       <button v-if="allowed" class="v4-button primary" @click="editing = 'new'"><CampusGlyph name="calendar-plus" /> Создать мероприятие</button>

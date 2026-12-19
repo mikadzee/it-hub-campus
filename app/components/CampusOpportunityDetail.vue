@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SvgIcon from '~/components/shared/SvgIcon.vue';
 import { campusLabels, type CampusAction, type CampusCatalog, type CampusOpportunity } from '#shared/opportunities';
 const props = defineProps<{ catalog: CampusCatalog; id: string }>();
 const { data: session } = await useCampusAccount();
@@ -61,7 +62,7 @@ useHead({ title: computed(() => (item.value?.title ?? campusLabels[props.catalog
 </script>
 <template>
   <div class="v4-stack">
-    <NuxtLink class="v4-link" :to="catalog === 'initiatives' ? '/ideas' : '/' + catalog">← {{ campusLabels[catalog] }}</NuxtLink>
+    <NuxtLink class="v4-link" :to="catalog === 'initiatives' ? '/ideas' : '/' + catalog"><SvgIcon icon="icon-arrow-left" class="campus-link-arrow" aria-hidden="true" /> {{ campusLabels[catalog] }}</NuxtLink>
     <p v-if="status === 'pending'" class="v4-panel v4-skeleton">Загружаем данные…</p>
     <div v-else-if="error || !item" class="v4-panel"><h1 class="v4-title">Страница недоступна</h1><p>Запись могла быть убрана из каталога.</p></div>
     <template v-else>
@@ -82,7 +83,7 @@ useHead({ title: computed(() => (item.value?.title ?? campusLabels[props.catalog
             <div v-if="content"><h3>{{ label }}</h3><p style="white-space:pre-line">{{ content }}</p></div>
           </template>
           <div v-if="item.github || item.figma" class="v4-inline"><a v-if="item.github" class="v4-link" :href="item.github" rel="noopener noreferrer">GitHub</a><a v-if="item.figma" class="v4-link" :href="item.figma" rel="noopener noreferrer">Figma</a></div>
-          <p v-if="item.author || item.organizer"><NuxtLink v-if="item.owner && !item.organizer" :to="'/profile/'+item.owner" class="v4-link">{{item.author}} ↗</NuxtLink><span v-else>{{item.organizer || item.author}}</span></p>
+          <p v-if="item.author || item.organizer"><NuxtLink v-if="item.owner && !item.organizer" :to="'/profile/'+item.owner" class="v4-link">{{item.author}} <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink><span v-else>{{item.organizer || item.author}}</span></p>
           <div v-if="item.tags.length" class="v4-inline"><span v-for="tag in item.tags" :key="tag" class="v4-badge">{{ tag }}</span></div>
           <p v-if="item.response"><strong>Ответ администрации</strong><br>{{ item.response }}</p>
           <div v-if="item.history?.length" class="idea-history v4-stack"><h2>История рассмотрения</h2><p v-for="record in item.history" :key="record.createdAt + record.status">{{ campusDate(record.createdAt) }} · {{ record.status }}</p></div>

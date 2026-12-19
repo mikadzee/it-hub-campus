@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SvgIcon from '~/components/shared/SvgIcon.vue';
 const props=defineProps<{ id:string; owner?:number }>();
 interface CommentEntry {id:number;authorId:number;avatar?:string;name:string;body:string;createdAt:string;editedAt?:string}
 interface Thread {comments:CommentEntry[];more:boolean;liked:boolean;canModerate:boolean}
@@ -32,7 +33,7 @@ watch(body,()=>{if(!busy.value)requestId='';});
   <button v-if="more" class="v4-button" :disabled="busy" @click="loadMore">Ещё комментарии</button>
   <p v-if="message" class="v4-error" role="alert">{{message}}</p><p v-if="success" role="status">{{success}}</p>
   <form v-if="account&&!error" class="v4-form" @submit.prevent="post"><label>Твой комментарий<textarea v-model="body" maxlength="2000" required placeholder="Поделись мнением о проекте"/></label><button class="v4-button primary" :disabled="busy||!body.trim()">Отправить</button></form>
-  <NuxtLink v-else-if="!account" class="v4-link" :to="'/auth?next=/projects/'+id">Войти, чтобы написать ↗</NuxtLink>
+  <NuxtLink v-else-if="!account" class="v4-link" :to="'/auth?next=/projects/'+id">Войти, чтобы написать <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink>
  </section>
 </template>
 <style scoped>

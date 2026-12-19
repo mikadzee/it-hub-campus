@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SvgIcon from '~/components/shared/SvgIcon.vue';
 import { canOrganizeEvents } from '#shared/campus-roles';
 const { data: session } = await useCampusAccount();
 const { data, error, status, refresh } = await useCatalog('events');
@@ -49,7 +50,7 @@ useHead({ title: 'Мероприятия · IThub Socialnet' });
   <header class="v4-head"><div><h1>Мероприятия</h1><p class="v4-muted">Воркшопы, соревнования и встречи кампуса</p></div><NuxtLink v-if="canOrganizeEvents(session?.account?.role)" to="/events/manage" class="v4-button primary"><CampusGlyph name="calendar-plus" /> Управление мероприятиями</NuxtLink></header>
   <section v-if="tab==='upcoming'" class="v11-events-feature">
     <article class="v11-events-hero" :style="featured[0]?.photo?{'--event-photo':`url(${JSON.stringify(featured[0].photo)})`}:undefined"><div><span class="v11-events-kicker">{{featured[0]?'В центре внимания':'Афиша кампуса'}}</span><h2>{{featured[0]?.title||'Встречаемся вне пар'}}</h2><p>{{featured[0]?[campusDate(featured[0].startsAt)||featured[0].date,featured[0].place].filter(Boolean).join(' · '):'Воркшопы, новые знакомства и возможности для студентов.'}}</p><NuxtLink v-if="featured[0]" :to="'/events/'+featured[0].id" class="v4-button">Подробнее</NuxtLink><a v-else href="#event-catalog" class="v4-button">Смотреть афишу ↓</a></div><CampusGlyph name="calendar-plus" /></article>
-    <aside class="v11-event-top"><h2>Топ мероприятий</h2><p class="v4-muted">По числу записавшихся студентов</p><NuxtLink v-for="(item,index) in featured" :key="item.id" :to="'/events/'+item.id"><b>{{String(index+1).padStart(2,'0')}}</b><div><strong>{{item.title}}</strong><small>{{campusDate(item.startsAt)||item.date}} · {{item.participants||0}} участ.</small></div><span>↗</span></NuxtLink><p v-if="!featured.length" class="v11-event-empty">Когда появятся ближайшие события, здесь будет их рейтинг.</p></aside>
+    <aside class="v11-event-top"><h2>Топ мероприятий</h2><p class="v4-muted">По числу записавшихся студентов</p><NuxtLink v-for="(item,index) in featured" :key="item.id" :to="'/events/'+item.id"><b>{{String(index+1).padStart(2,'0')}}</b><div><strong>{{item.title}}</strong><small>{{campusDate(item.startsAt)||item.date}} · {{item.participants||0}} участ.</small></div><SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink><p v-if="!featured.length" class="v11-event-empty">Когда появятся ближайшие события, здесь будет их рейтинг.</p></aside>
   </section>
   <div id="event-catalog" class="v4-toolbar">
     <button v-for="item in tabs" :key="item.id" class="v4-button" :aria-pressed="tab === item.id" @click="tab = item.id">{{ item.label }}</button>

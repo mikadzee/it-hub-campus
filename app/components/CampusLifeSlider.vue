@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SvgIcon from '~/components/shared/SvgIcon.vue';
 import type { CampusOpportunity } from '#shared/opportunities';
 import { campusPath } from '#shared/opportunities';
 const props = defineProps<{ events: CampusOpportunity[]; pending?: boolean; failed?: boolean }>();
@@ -52,7 +53,7 @@ function swipe(event:TouchEvent){const distance=(event.changedTouches[0]?.client
    <Transition name="v5-slide"><img :key="current.image" :src="current.image" alt="" class="v5-slide-image" @error="($event.target as HTMLImageElement).style.opacity='0'"></Transition>
    <div class="v5-slide-shade"></div>
    <div class="v5-slide-top"><span>{{ current.category }}</span><span>{{ String(index+1).padStart(2,'0') }} / {{ String(slides.length).padStart(2,'0') }}</span></div>
-   <div class="v5-slide-copy"><p v-if="pending">Загружаем афишу…</p><p v-else-if="failed">Афиша временно недоступна</p><Transition name="v5-copy" mode="out-in"><div :key="current.title"><p v-if="current.meta" class="v5-slide-meta">{{ current.meta }}</p><h2>{{ current.title }}</h2><p class="v5-slide-description">{{ current.description }}</p><NuxtLink :to="current.url" class="v5-slide-action">{{ events.length ? 'О мероприятии' : 'Подробнее' }} ↗</NuxtLink></div></Transition></div>
+   <div class="v5-slide-copy"><p v-if="pending">Загружаем афишу…</p><p v-else-if="failed">Афиша временно недоступна</p><Transition name="v5-copy" mode="out-in"><div :key="current.title"><p v-if="current.meta" class="v5-slide-meta">{{ current.meta }}</p><h2>{{ current.title }}</h2><p class="v5-slide-description">{{ current.description }}</p><NuxtLink :to="current.url" class="v5-slide-action">{{ events.length ? 'О мероприятии' : 'Подробнее' }} <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink></div></Transition></div>
    <div class="v5-slide-bottom"><span v-if="current.illustration">Тематическая иллюстрация · Pexels</span><span v-else>ITHub · афиша</span><div v-if="slides.length>1" class="v5-slide-controls"><button aria-label="Предыдущий слайд" @click="move(-1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></button><button aria-label="Следующий слайд" @click="move(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6 6 6-6 6"/></svg></button></div></div>
    <div class="v5-progress"><span :style="{width:progress+'%'}"></span></div>
  </section>
