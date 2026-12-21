@@ -38,3 +38,20 @@
     }
   }
 }
+
+.field-control { position: relative; }
+.field input.has-visibility-toggle { padding-inline-end: 54px; }
+.show-password {
+  position: absolute;
+  inset: 50% 3px auto auto;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 7px;
+  color: var(--campus-accent);
+  & > svg { width: 19px; height: 19px; }
+  &:hover { background: #e7efe4; }
+  &:focus-visible { outline-offset: -2px; }
+}

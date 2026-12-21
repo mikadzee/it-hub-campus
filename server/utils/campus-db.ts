@@ -3,8 +3,9 @@ import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
 import type { H3Event } from 'h3';
+import { canModerate, type CampusRole } from '../../shared/campus-roles.ts';
 
-type Account = { id: number; email: string; name: string; role: 'student' | 'admin'; city: string; college: string; group_name: string; profile: string; password_hash: string; blocked: number };
+type Account = { id: number; email: string; name: string; role: CampusRole; city: string; college: string; group_name: string; profile: string; password_hash: string; blocked: number; moderator: number; event_organizer: number };
 let database: DatabaseSync | undefined;
 const exampleLocations: Record<string, Record<string, string[]>> = {
   Москва: { ITHub: ['Группа 1', 'Группа 2', 'Группа 3'] },
@@ -25,6 +26,18 @@ export function campusDb() {
       city TEXT NOT NULL DEFAULT '', college TEXT NOT NULL DEFAULT '', group_name TEXT NOT NULL DEFAULT '',
       profile TEXT NOT NULL DEFAULT '{}', password_hash TEXT NOT NULL, blocked INTEGER NOT NULL DEFAULT 0
     );
+    CREATE TABLE IF NOT EXISTS campus_profile_avatars (
+      account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+      image BLOB NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS campus_follows (
+      follower_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+      author_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL,
+      PRIMARY KEY (follower_id, author_id),
+      CHECK (follower_id <> author_id)
+    );
+    CREATE INDEX IF NOT EXISTS campus_follows_author ON campus_follows(author_id, follower_id);
     CREATE TABLE IF NOT EXISTS sessions (
       token TEXT PRIMARY KEY, account_id INTEGER NOT NULL REFERENCES accounts(id), expires INTEGER NOT NULL
     );
@@ -99,9 +112,87 @@ export function campusDb() {
       action TEXT NOT NULL, target INTEGER NOT NULL, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
   `);
-  if (!db.prepare('PRAGMA table_info(accounts)').all().some(column => column.name === 'joined_at')) {
+  if (!db.prepare('PRAGMA table_info(campus_follows)').all().some(column => column.name === 'muted')) {
+    db.exec('ALTER TABLE campus_follows ADD COLUMN muted INTEGER NOT NULL DEFAULT 0');
+  }
+  const accountColumns = db.prepare('PRAGMA table_info(accounts)').all();
+  if (!accountColumns.some(column => column.name === 'moderator')) {
+    db.exec('ALTER TABLE accounts ADD COLUMN moderator INTEGER NOT NULL DEFAULT 0 CHECK(moderator IN (0,1))');
+  }
+  if (!accountColumns.some(column => column.name === 'event_organizer')) {
+    db.exec('ALTER TABLE accounts ADD COLUMN event_organizer INTEGER NOT NULL DEFAULT 0 CHECK(event_organizer IN (0,1))');
+  }
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS campus_write_restrictions (
+      account_id INTEGER PRIMARY KEY REFERENCES accounts(id),
+      actor_id INTEGER NOT NULL REFERENCES accounts(id),
+      reason TEXT NOT NULL,
+      expires_at INTEGER,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS campus_moderation_log (
+      id INTEGER PRIMARY KEY,
+      actor_id INTEGER NOT NULL REFERENCES accounts(id),
+      action TEXT NOT NULL,
+      target_type TEXT NOT NULL,
+      target_id TEXT NOT NULL,
+      details TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS campus_moderation_log_target ON campus_moderation_log(target_type,target_id,id);
+  `);
+  if (!accountColumns.some(column => column.name === 'joined_at')) {
     db.exec('ALTER TABLE accounts ADD COLUMN joined_at TEXT');
   }
+  if (!db.prepare('PRAGMA table_info(chat_messages)').all().some(column => column.name === 'request_id')) {
+    db.exec('ALTER TABLE chat_messages ADD COLUMN request_id TEXT');
+  }
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS chat_messages_request ON chat_messages(chat_id,author_id,request_id) WHERE request_id IS NOT NULL');
+  if (!db.prepare('PRAGMA table_info(community_members)').all().some(column => column.name === 'notifications')) {
+    db.exec('ALTER TABLE community_members ADD COLUMN notifications INTEGER NOT NULL DEFAULT 0 CHECK(notifications IN (0,1))');
+  }
+  const messageColumns = db.prepare('PRAGMA table_info(chat_messages)').all();
+  if (!messageColumns.some(column => column.name === 'kind')) db.exec("ALTER TABLE chat_messages ADD COLUMN kind TEXT NOT NULL DEFAULT 'text'");
+  db.exec(`CREATE TABLE IF NOT EXISTS chat_photos (message_id INTEGER PRIMARY KEY REFERENCES chat_messages(id) ON DELETE CASCADE, image BLOB NOT NULL);
+    CREATE TABLE IF NOT EXISTS community_messages (id INTEGER PRIMARY KEY, slug TEXT NOT NULL REFERENCES discussion_categories(slug), city TEXT NOT NULL, author_id INTEGER NOT NULL REFERENCES accounts(id), body TEXT NOT NULL, created_at TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS community_messages_thread ON community_messages(slug,city,id);
+    CREATE INDEX IF NOT EXISTS community_messages_author ON community_messages(author_id,created_at);`);
+  for (const table of ['chat_messages', 'community_messages']) {
+    const columns = db.prepare(`PRAGMA table_info(${table})`).all();
+    const additions = {
+      reply_to: 'INTEGER',
+      edited_at: 'TEXT',
+      deleted: 'INTEGER NOT NULL DEFAULT 0',
+      revision: 'INTEGER NOT NULL DEFAULT 0',
+    };
+    for (const [name, definition] of Object.entries(additions)) {
+      if (!columns.some(column => column.name === name)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${definition}`);
+    }
+  }
+  const memberColumns = db.prepare('PRAGMA table_info(community_members)').all();
+  if (!memberColumns.some(column => column.name === 'pinned_at')) {
+    db.exec('ALTER TABLE community_members ADD COLUMN pinned_at TEXT');
+  }
+  if (!memberColumns.some(column => column.name === 'read_id')) {
+    db.exec(`
+      BEGIN IMMEDIATE;
+      ALTER TABLE community_members ADD COLUMN read_id INTEGER NOT NULL DEFAULT 0;
+      UPDATE community_members AS j SET read_id = coalesce(
+        (SELECT max(m.id) FROM community_messages m WHERE m.slug=j.slug AND m.city=j.city), 0);
+      COMMIT;
+    `);
+  }
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS direct_chat_preferences (
+      chat_id INTEGER NOT NULL REFERENCES direct_chats(id) ON DELETE CASCADE,
+      account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+      muted INTEGER NOT NULL DEFAULT 0 CHECK(muted IN (0,1)),
+      pinned_at TEXT,
+      PRIMARY KEY(chat_id, account_id)
+    );
+    CREATE INDEX IF NOT EXISTS direct_chat_preferences_account ON direct_chat_preferences(account_id);
+    CREATE INDEX IF NOT EXISTS community_members_account ON community_members(account_id);
+  `);
   const commentColumns = db.prepare('PRAGMA table_info(idea_comments)').all();
   if (!commentColumns.some(column => column.name === 'parent_id')) {
     db.exec('ALTER TABLE idea_comments ADD COLUMN parent_id INTEGER REFERENCES idea_comments(id)');
@@ -171,17 +262,23 @@ export function endCampusSession(event: H3Event) {
   deleteCookie(event, cookieName, { path: '/', secure: !import.meta.dev });
 }
 
+function effectiveAccount(account: Account | undefined) {
+  if (account?.role === 'student' && account.moderator) return { ...account, role: 'moderator' as const };
+  if (account?.role === 'student' && account.event_organizer) return { ...account, role: 'organizer' as const };
+  return account;
+}
+
 export function accountByEmail(email: string) {
-  return campusDb().prepare('SELECT * FROM accounts WHERE email = ?').get(email) as Account | undefined;
+  return effectiveAccount(campusDb().prepare('SELECT * FROM accounts WHERE email = ?').get(email) as Account | undefined);
 }
 
 export function currentAccount(event: H3Event) {
   const token = getCookie(event, cookieName);
   if (!token) return;
-  return campusDb().prepare(`
+  return effectiveAccount(campusDb().prepare(`
     SELECT accounts.* FROM accounts JOIN sessions ON accounts.id = sessions.account_id
     WHERE sessions.token = ? AND sessions.expires > ? AND accounts.blocked = 0
-  `).get(hashToken(token), Date.now()) as Account | undefined;
+  `).get(hashToken(token), Date.now()) as Account | undefined);
 }
 
 export function requireCampusAccount(event: H3Event, admin = false) {
@@ -191,6 +288,12 @@ export function requireCampusAccount(event: H3Event, admin = false) {
   return account;
 }
 
+export function requireCampusModerator(event: H3Event) {
+  const account = requireCampusAccount(event);
+  if (!canModerate(account.role)) throw createError({ statusCode: 403, statusMessage: 'Forbidden' });
+  return account;
+}
+
 export function visibleAccount(account: Account) {
-  return { id: account.id, email: account.email, name: account.name, role: account.role, city: account.city, college: account.college, group: account.group_name, ...JSON.parse(account.profile) };
+  return { ...JSON.parse(account.profile), id: account.id, email: account.email, name: account.name, role: account.role, city: account.city, college: account.college, group: account.group_name };
 }

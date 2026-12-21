@@ -10,6 +10,7 @@ export default defineEventHandler(async event => {
   const title = field('title', 120);
   const description = field('description', 3000);
   let category = field('category', 60);
+  if (kind === 'projects' && !category) category = 'Студенческий проект';
   const db = campusDb();
   const id = typeof body?.id === 'string' ? body.id : randomUUID();
   const current = body?.id ? db.prepare('SELECT owner, hidden, payload FROM content WHERE id = ? AND kind = ?').get(id, kind) : undefined;

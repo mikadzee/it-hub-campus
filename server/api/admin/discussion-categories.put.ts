@@ -1,5 +1,5 @@
 export default defineEventHandler(async event => {
-  requireCampusAccount(event, true);
+  const actor = requireCampusModerator(event);
   const input = await readBody(event);
   const field = (name: string) => typeof input?.[name] === 'string' ? input[name].trim() : '';
   const slug = field('slug');
@@ -14,11 +14,25 @@ export default defineEventHandler(async event => {
       !Number.isInteger(input.position) || input.position < 0 || input.position > 10000 || typeof input.enabled !== 'boolean') {
     throw createError({ statusCode: 400, statusMessage: 'Invalid category' });
   }
-  campusDb().prepare(`
+  const db = campusDb();
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const existing = db.prepare('SELECT enabled FROM discussion_categories WHERE slug=?').get(slug);
+    if (input.create === true && existing) throw createError({ statusCode: 409, statusMessage: 'Community already exists' });
+    db.prepare(`
     INSERT INTO discussion_categories VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(slug) DO UPDATE SET title = excluded.title, summary = excluded.summary,
       icon = excluded.icon, accent = excluded.accent, position = excluded.position,
       enabled = excluded.enabled, rules = excluded.rules
   `).run(slug, title, summary, icon, accent, input.position, Number(input.enabled), rules);
-  return { ok: true };
+    const action = !existing ? 'community_create' : Number(input.enabled) === existing.enabled
+      ? 'community_edit' : input.enabled ? 'community_enable' : 'community_disable';
+    if (!input.enabled) db.prepare('UPDATE community_members SET pinned_at=NULL WHERE slug=?').run(slug);
+    recordCampusModeration(actor.id, action, 'community', slug, title);
+    db.exec('COMMIT');
+    return { ok: true };
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
 });

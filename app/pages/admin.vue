@@ -1,121 +1,114 @@
 <script setup lang="ts">
-interface AdminUser { id: number; name: string; email: string; role: string; city: string; group_name: string; blocked: number }
-interface AuditEntry { id: number; actor: number; action: string; target: number; created: string }
-const request = useRequestFetch();
-const { data, error, refresh } = await useAsyncData('campus-admin', () => request<{ users: AdminUser[]; audit: AuditEntry[] }>('/api/admin/users'));
-const contentKind = ref<'events' | 'ideas' | 'projects'>('events');
-const { data: publications, refresh: refreshContent } = await useFetch<Array<{ id: string; title: string; hidden: boolean }>>(
-  () => '/api/content/' + contentKind.value + '?manage=1', { immediate: !error.value }
-);
-const editor = ref<{ id: string; title: string; hidden: boolean } | 'new'>();
-watch(contentKind, () => { editor.value = undefined; });
-async function savedContent() {
-  editor.value = undefined;
-  await refreshContent();
+import { canModerate, campusRoleLabels } from '#shared/campus-roles';
+import type { CampusOpportunity } from '#shared/opportunities';
+
+const { data: session } = await useCampusAccount();
+const account = computed(() => session.value?.account);
+const allowed = computed(() => canModerate(account.value?.role));
+const admin = computed(() => account.value?.role === 'admin');
+const route = useRoute();
+const targetAccount = computed(() => /^\d+$/.test(String(route.query.user ?? '')) ? Number(route.query.user) : undefined);
+const section = ref<'ideas' | 'reports' | 'campus' | 'accounts' | 'communities' | 'log'>(targetAccount.value ? 'accounts' : 'ideas');
+watch(targetAccount, id => { if (id) section.value = 'accounts'; });
+const { data: ideas, refresh, status, error } = await useFetch<CampusOpportunity[]>('/api/campus/moderation/ideas', {
+  immediate: allowed.value, default: () => [],
+});
+const reviewing = ref<CampusOpportunity>();
+const response = ref('');
+const busy = ref(false);
+const result = ref('');
+const failed = ref(false);
+
+function review(item: CampusOpportunity) {
+  reviewing.value = item;
+  response.value = '';
+  result.value = '';
 }
-const { data: locations, refresh: refreshLocations } = await useFetch<Record<string, Record<string, string[]>>>('/api/locations', { immediate: !error.value });
-const groupForm = reactive({ city: '', college: '', name: '' });
-const groupMessage = ref('');
-const addingGroup = ref(false);
-async function addGroup() {
-  if (addingGroup.value) return;
-  addingGroup.value = true;
+
+async function decide(decision: 'Опубликована' | 'Отклонена') {
+  if (!reviewing.value || busy.value || (decision === 'Отклонена' && !response.value.trim())) return;
+  busy.value = true;
+  result.value = '';
+  failed.value = false;
   try {
-    await $fetch('/api/admin/groups', { method: 'POST', body: groupForm });
-    groupForm.name = '';
-    await refreshLocations();
-    groupMessage.value = 'Группа добавлена и доступна при регистрации.';
-  } catch {
-    groupMessage.value = 'Не удалось добавить группу. Проверьте поля и наличие дубликата.';
-  } finally { addingGroup.value = false; }
-}
-const query = ref('');
-const status = ref('');
-const pending = ref<number>();
-const message = ref('');
-const users = computed(() => (data.value?.users ?? []).filter(user =>
-  (!status.value || (status.value === 'blocked') === !!user.blocked) &&
-  [user.name, user.email, user.city, user.group_name].join(' ').toLowerCase().includes(query.value.trim().toLowerCase())
-));
-async function update(user: AdminUser) {
-  if (pending.value || !confirm(user.blocked ? 'Разблокировать студента?' : 'Заблокировать студента и завершить его сеансы?')) return;
-  pending.value = user.id;
-  message.value = '';
-  try {
-    await $fetch('/api/admin/users', { method: 'PATCH', body: { id: user.id, blocked: !user.blocked } });
+    await $fetch('/api/campus/moderation/ideas', {
+      method: 'PATCH', body: { id: reviewing.value.id, status: decision, response: response.value },
+    });
+    reviewing.value = undefined;
+    result.value = decision === 'Опубликована' ? 'Идея опубликована.' : 'Идея отклонена.';
     await refresh();
   } catch {
-    message.value = 'Не удалось изменить статус.';
-  } finally {
-    pending.value = undefined;
-  }
+    failed.value = true;
+    result.value = 'Не удалось сохранить решение. Обнови очередь и попробуй снова.';
+  } finally { busy.value = false; }
 }
+
+useHead({ title: 'Панель модерации · IThub Socialnet' });
 </script>
 
 <template>
-  <div class="campus-page admin-page">
-    <h1 class="campus-title">Управление кампусом</h1>
-    <p v-if="error" class="campus-panel">Войдите под администратором, чтобы открыть панель.</p>
+  <div class="v4-stack moderation">
+    <header class="v4-panel moderation-heading">
+      <div>
+        <h1>Панель модерации</h1>
+        <p v-if="allowed && account">{{ account.name }} <span class="v4-badge">{{ campusRoleLabels[account.role] }}</span></p>
+      </div>
+      <div v-if="allowed" class="moderation-queue-total"><strong>{{ ideas.length }}</strong><span>идей в очереди</span></div>
+    </header>
+    <div v-if="!allowed" class="v4-panel v4-stack">
+      <p>Панель доступна модераторам и администраторам.</p>
+      <NuxtLink v-if="!account" class="v4-link" to="/auth?next=/admin">Войти</NuxtLink>
+    </div>
     <template v-else>
-      <DiscussionCategoryAdmin />
-      <section class="campus-section">
-        <h2>Пользователи</h2>
-        <div class="campus-list">
-          <input v-model="query" type="search" class="campus-input" aria-label="Поиск пользователей" placeholder="Имя, почта, город или группа">
-          <select v-model="status" class="campus-input" aria-label="Статус пользователя">
-            <option value="">Все статусы</option><option value="active">Активные</option><option value="blocked">Заблокированные</option>
-          </select>
-          <p v-if="message" role="alert">{{ message }}</p>
-          <article v-for="user in users" :key="user.id" class="campus-panel user-row">
-            <div><h3>{{ user.name }}</h3><p class="campus-muted">{{ user.email }} · {{ user.city || 'Город не указан' }}</p>
-            <p>{{ user.role === 'admin' ? 'Администратор' : 'Студент' }} · {{ user.blocked ? 'Заблокирован' : 'Активен' }}</p></div>
-            <button v-if="user.role === 'student'" class="campus-button" :disabled="pending !== undefined" @click="update(user)">{{ user.blocked ? 'Разблокировать' : 'Заблокировать' }}</button>
-          </article>
-          <p v-if="!users.length" class="campus-panel">Пользователи не найдены.</p>
-        </div>
+      <nav class="v4-inline" aria-label="Разделы панели">
+        <button class="v4-button" :aria-pressed="section === 'accounts'" @click="section = 'accounts'">Аккаунты и права</button>
+        <button class="v4-button" :aria-pressed="section === 'communities'" @click="section = 'communities'">Сообщества</button>
+        <NuxtLink class="v4-button" to="/events/manage">Мероприятия</NuxtLink>
+        <button class="v4-button" :aria-pressed="section === 'log'" @click="section = 'log'">Журнал действий</button>
+        <button class="v4-button" :aria-pressed="section === 'ideas'" @click="section = 'ideas'">Очередь идей</button>
+        <button class="v4-button" :aria-pressed="section === 'reports'" @click="section = 'reports'">Жалобы на комментарии</button>
+        <button v-if="admin" class="v4-button" :aria-pressed="section === 'campus'" @click="section = 'campus'">Управление кампусом</button>
+      </nav>
+      <section v-if="section === 'ideas'" class="v4-panel v4-stack">
+        <div class="v4-head"><h2>Идеи на рассмотрении</h2><button class="v4-button" :disabled="status === 'pending'" @click="refresh()">Обновить</button></div>
+        <p v-if="result" :class="{ 'v4-error': failed }" role="status">{{ result }}</p>
+        <p v-if="error" class="v4-error" role="alert">Не удалось загрузить очередь.</p>
+        <p v-else-if="status === 'pending' && !ideas.length" class="v4-muted">Загружаем идеи…</p>
+        <p v-else-if="!ideas.length" class="v4-muted">Все идеи рассмотрены.</p>
+        <article v-for="idea in ideas" :key="idea.id" class="moderation-entry">
+          <div class="moderation-entry-info">
+            <NuxtLink :to="'/ideas/' + idea.id"><strong>{{ idea.title }}</strong></NuxtLink>
+            <p class="v4-muted">{{ [idea.author, idea.city, idea.category].filter(Boolean).join(' · ') }}</p>
+            <p>{{ idea.description }}</p>
+          </div>
+          <button class="v4-button" :disabled="busy" @click="review(idea)">Рассмотреть</button>
+          <form v-if="reviewing?.id === idea.id" class="v4-form moderation-form" @submit.prevent="decide('Опубликована')">
+            <label>Ответ автору<textarea v-model="response" maxlength="3000" rows="3" placeholder="Для отклонения укажи причину" /></label>
+            <div class="v4-inline">
+              <button class="v4-button primary" :disabled="busy">Опубликовать</button>
+              <button type="button" class="v4-button" :disabled="busy || !response.trim()" @click="decide('Отклонена')">Отклонить</button>
+              <button type="button" class="v4-link" :disabled="busy" @click="reviewing = undefined">Отмена</button>
+            </div>
+          </form>
+        </article>
       </section>
-      <section class="campus-section">
-        <h2>Контент</h2>
-        <div class="campus-list">
-          <select v-model="contentKind" class="campus-input" aria-label="Тип публикации">
-            <option value="events">События</option><option value="ideas">Идеи</option><option value="projects">Проекты</option>
-          </select>
-          <button class="campus-button" @click="editor = 'new'">Создать публикацию</button>
-          <CampusContentEditor v-if="editor" :key="editor === 'new' ? contentKind : editor.id" :kind="contentKind"
-            :initial="editor === 'new' ? undefined : editor" admin @saved="savedContent" @cancel="editor = undefined" />
-          <article v-for="publication in publications" :key="publication.id" class="campus-panel user-row">
-            <p>{{ publication.title }} · {{ publication.hidden ? 'Скрыто' : 'Опубликовано' }}</p>
-            <button class="campus-button" @click="editor = publication">Редактировать</button>
-          </article>
-          <p v-if="!publications?.length" class="campus-muted">Публикаций пока нет.</p>
-        </div>
-      </section>
-      <section class="campus-section">
-        <h2>Учебные группы</h2>
-        <form class="campus-panel campus-list" @submit.prevent="addGroup">
-          <label>Город <input v-model="groupForm.city" class="campus-input" required maxlength="100"></label>
-          <label>Колледж <input v-model="groupForm.college" class="campus-input" required maxlength="100"></label>
-          <label>Учебная группа <input v-model="groupForm.name" class="campus-input" required maxlength="100"></label>
-          <button class="campus-button" :disabled="addingGroup">Добавить группу</button>
-          <p v-if="groupMessage" role="status">{{ groupMessage }}</p>
-        </form>
-        <div v-for="(colleges, city) in locations" :key="city" class="campus-panel campus-list">
-          <h3>{{ city }}</h3>
-          <p v-for="(groups, college) in colleges" :key="college">{{ college }} · {{ groups.join(', ') }}</p>
-        </div>
-      </section>
-      <section class="campus-section">
-        <h2>Журнал действий</h2>
-        <div class="campus-list">
-          <p v-for="entry in data?.audit" :key="entry.id" class="campus-panel">
-            {{ entry.created }} UTC · Администратор №{{ entry.actor }} · {{ entry.action === 'block' ? 'Заблокировал' : 'Разблокировал' }} студента №{{ entry.target }}
-          </p>
-          <p v-if="!data?.audit.length" class="campus-muted">Записей пока нет.</p>
-        </div>
-      </section>
+      <CampusModerationAccounts v-else-if="section === 'accounts'" :account-id="targetAccount" />
+      <CampusModerationCommunities v-else-if="section === 'communities'" />
+      <CampusModerationLog v-else-if="section === 'log'" />
+      <CampusProjectModeration v-else-if="section === 'reports'" />
+      <CampusAdministration v-else-if="admin" />
     </template>
   </div>
 </template>
+
 <style scoped>
-.user-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; overflow-wrap: anywhere; }
+.moderation-heading { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: clamp(18px, 3vw, 32px); background: linear-gradient(110deg, #fff 54%, #f2e7fb); }
+.moderation-heading h1 { margin-bottom: 8px; font-size: clamp(27px, 4vw, 42px); letter-spacing: -.05em; }
+.moderation-heading p { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.moderation-queue-total { display: grid; justify-items: end; color: #682996; white-space: nowrap; font-size: 13px; }
+.moderation-queue-total strong { font-size: 36px; line-height: 1; }
+.moderation-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 14px 0; border-top: 1px solid var(--v4-line); overflow-wrap: anywhere; }
+.moderation-entry-info { display: grid; gap: 5px; }
+.moderation-form { grid-column: 1 / -1; padding: 14px; background: #f7f3fa; border-radius: 12px; }
+@media (max-width: 530px) { .moderation-entry { grid-template-columns: 1fr; justify-items: start; } .moderation-entry form { width: 100%; } }
 </style>

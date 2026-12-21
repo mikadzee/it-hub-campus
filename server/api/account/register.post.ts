@@ -1,3 +1,7 @@
+import { isCampusAvatar } from '#shared/campus-avatars';
+import { interestGroups, skillGroups, validateProfileOptions } from '#shared/profile-options';
+import { studyGroupMetaDb } from '../../utils/study-group-meta';
+
 export default defineEventHandler(async event => {
   const body = await readBody(event);
   const field = (name: string) => typeof body?.[name] === 'string' ? body[name].trim() : '';
@@ -15,10 +19,17 @@ export default defineEventHandler(async event => {
       !locations[city]?.[college]?.includes(group)) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid registration data' });
   }
+  const groupMeta = studyGroupMetaDb().prepare('SELECT direction, course FROM campus_group_metadata WHERE city = ? AND college = ? AND name = ?').get(city, college, group);
+  const interests = validateProfileOptions(body?.interests ?? [], interestGroups);
+  const skills = validateProfileOptions(body?.skills ?? [], skillGroups);
+  if (interests === null || skills === null) throw createError({ statusCode: 400, statusMessage: 'Select interests and skills from the catalog' });
+  if (body?.avatar !== undefined && body.avatar !== '' && !isCampusAvatar(body.avatar)) throw createError({statusCode:400,statusMessage:'Invalid avatar'});
+  const profile = JSON.stringify({ specialization: groupMeta?.direction ?? '', course: groupMeta?.course ?? '',
+    directoryVisible: body?.directoryVisible === undefined || body.directoryVisible === true, interests, skills, avatar: isCampusAvatar(body?.avatar) ? body.avatar : '' });
   const result = campusDb().prepare(`
-    INSERT OR IGNORE INTO accounts (email, name, city, college, group_name, password_hash, joined_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `).run(email, name, city, college, group, passwordHash(password), new Date().toISOString());
+    INSERT OR IGNORE INTO accounts (email, name, city, college, group_name, password_hash, joined_at, profile)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(email, name, city, college, group, passwordHash(password), new Date().toISOString(), profile);
   if (!result.changes) throw createError({ statusCode: 409, statusMessage: 'Account already exists' });
   startCampusSession(event, Number(result.lastInsertRowid));
   return { ok: true };

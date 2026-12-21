@@ -1,0 +1,37 @@
+import type { CampusOpportunity, CampusParticipation } from './opportunities';
+export interface StudentProfile {
+  id: number;
+  name: string;
+  moderator: boolean;
+  organizer: boolean;
+  avatar?: string;
+  city: string;
+  college: string;
+  group: string;
+  program: string;
+  course: string;
+  about: string;
+  skills: string[];
+  interests: string[];
+  link: string;
+  cover: string;
+  coverVersion?: string;
+  own: boolean;
+  followers: number;
+  followingCount: number;
+  subscribed: boolean;
+  subscriptionMuted: boolean;
+  followsViewer: boolean;
+  relationship: 'none' | 'friend' | 'incoming' | 'outgoing';
+  canMessage: boolean;
+  directoryVisible: boolean;
+  projects: CampusOpportunity[];
+  friends: { id: number; name: string; avatar?: string; city: string; program: string }[];
+  friendCount: number | null;
+  ideas: CampusOpportunity[];
+  events: CampusOpportunity[];
+  achievements: CampusOpportunity[];
+  communities: { slug: string; title: string; city: string }[];
+  applications: CampusParticipation[];
+}
+export const studentPath = (id: number | string) => '/profile/' + encodeURIComponent(id);

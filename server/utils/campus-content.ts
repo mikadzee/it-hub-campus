@@ -8,7 +8,7 @@ export const contentKinds = ['events', 'ideas', 'projects'] as const;
 export function contentRows(kind: ContentKind, includeHidden: boolean) {
   return (campusDb().prepare(`
     SELECT content.*, accounts.name as author FROM content JOIN accounts ON accounts.id = content.owner
-    WHERE kind = ? AND (hidden = 0 OR ? = 1) ORDER BY content.rowid DESC
+    WHERE kind = ? AND ((hidden = 0 AND accounts.blocked = 0) OR ? = 1) ORDER BY content.rowid DESC
   `).all(kind, Number(includeHidden)) as ContentRow[]).map(row => ({
     ...JSON.parse(row.payload), id: row.id, owner: row.owner, author: row.author, hidden: Boolean(row.hidden), demo: false,
   }));

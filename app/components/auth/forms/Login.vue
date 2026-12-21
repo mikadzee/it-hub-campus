@@ -47,6 +47,9 @@ const inputs: { name: FieldName; label: string; placeholder: string; type: strin
   },
 ];
 
+const destination = useAuthDestination();
+const selectedCampus = useState<string>('selected-campus', () => '');
+const campusCookie = useCookie<string | null>('ithub-view-campus', {path:'/',sameSite:'lax',maxAge:60*60*24*365});
 const error = ref("");
 const pending = ref(false);
 
@@ -57,9 +60,10 @@ async function submit() {
   pending.value = true;
   error.value = "";
   try {
-    await $fetch('/api/account/login', { method: 'POST', body: form });
-    await refreshNuxtData('campus-account');
-    await navigateTo('/');
+    const account = await $fetch<{city:string;viewCampus?:string}>('/api/account/login', { method: 'POST', body: form });
+    selectedCampus.value=account.viewCampus ?? account.city;
+    campusCookie.value=selectedCampus.value;
+    await navigateTo(destination.value ?? '/', { external: true });
   } catch {
     error.value = "Не удалось войти. Проверьте почту и пароль или попробуйте чуть позже.";
   } finally {

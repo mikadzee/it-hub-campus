@@ -1,4 +1,4 @@
 <script setup lang="ts">
 const route = useRoute();
 </script>
-<template><CampusDirectory section="ideas" :id="String(route.params.id)" /></template>
+<template><div class="v4-stack"><CampusOpportunityDetail catalog="initiatives" :key="String(route.params.id)" :id="String(route.params.id)" /></div></template>
