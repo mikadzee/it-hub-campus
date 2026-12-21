@@ -1,4 +1,6 @@
 import { isCampusAvatar } from '#shared/campus-avatars';
+import { chatMessageQuery } from '../../../utils/chat-message';
+
 export default defineEventHandler(async event => {
   if (Number(getRequestHeader(event,'content-length')||0)>2_810_000) throw createError({statusCode:413,statusMessage: 'Photo too large'});
   const input = await readBody(event);
@@ -10,10 +12,12 @@ export default defineEventHandler(async event => {
   if (!['text','photo','sticker'].includes(kind) || body.length > 2000 || (kind==='text'&&!body) || (kind==='sticker'&&!isCampusAvatar(body))) throw createError({ statusCode: 400, statusMessage: 'Invalid message' });
   const requestId = input?.requestId;
   if (requestId !== undefined && (typeof requestId !== 'string' || !/^[a-zA-Z0-9-]{8,80}$/.test(requestId))) throw createError({statusCode:400,statusMessage:'Invalid request ID'});
+  const query = chatMessageQuery({ chatId: id });
   if (requestId) {
-    const existing = db.prepare('SELECT id,body,kind,author_id AS authorId,created_at AS createdAt FROM chat_messages WHERE chat_id=? AND author_id=? AND request_id=?').get(id,account.id,requestId);
+    const existing = query.retry(account.id, requestId);
     if (existing) return existing;
   }
+  const replyTo = query.reply(input?.replyTo);
   const recent = db.prepare('SELECT count(*) AS total FROM chat_messages WHERE author_id = ? AND created_at >= ?')
     .get(account.id, new Date(Date.now() - 60_000).toISOString());
   if (Number(recent?.total) >= 30) throw createError({ statusCode: 429, statusMessage: 'Too many messages' });
@@ -27,10 +31,10 @@ export default defineEventHandler(async event => {
   }
   db.exec('BEGIN IMMEDIATE');
   try {
-    const inserted = db.prepare('INSERT INTO chat_messages (chat_id, author_id, body, created_at, request_id, kind) VALUES (?, ?, ?, ?, ?, ?)').run(id, account.id, body, createdAt, requestId ?? null, kind);
+    const inserted = db.prepare('INSERT INTO chat_messages (chat_id, author_id, body, created_at, request_id, kind, reply_to) VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, account.id, body, createdAt, requestId ?? null, kind, replyTo);
     const messageId = Number(inserted.lastInsertRowid);
     if (image) db.prepare('INSERT INTO chat_photos VALUES (?,?)').run(messageId,image);
     db.exec('COMMIT');
-    return { id: messageId, body, kind, authorId: account.id, createdAt };
+    return query.one(messageId);
   } catch (error) { db.exec('ROLLBACK'); throw error; }
 });

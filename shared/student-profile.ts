@@ -17,6 +17,11 @@ export interface StudentProfile {
   cover: string;
   coverVersion?: string;
   own: boolean;
+  followers: number;
+  followingCount: number;
+  subscribed: boolean;
+  subscriptionMuted: boolean;
+  followsViewer: boolean;
   relationship: 'none' | 'friend' | 'incoming' | 'outgoing';
   canMessage: boolean;
   directoryVisible: boolean;

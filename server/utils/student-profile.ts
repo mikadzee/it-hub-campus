@@ -25,6 +25,14 @@ export function profileAccess(viewer: ReturnType<typeof currentAccount>, raw: st
 
 export function studentProfile(viewer: ReturnType<typeof currentAccount>, raw: string): StudentProfile {
  const {db,row,data,id,own}=profileAccess(viewer,raw);
+ const connections=db.prepare(`SELECT
+   (SELECT count(*) FROM campus_follows f JOIN accounts a ON a.id=f.follower_id AND a.blocked=0 WHERE f.author_id=:id) AS followers,
+   (SELECT count(*) FROM campus_follows f JOIN accounts a ON a.id=f.author_id AND a.blocked=0 WHERE f.follower_id=:id
+     AND a.role='student' AND (a.moderator=1 OR json_extract(a.profile, '$.directoryVisible')=1)) AS following,
+   EXISTS(SELECT 1 FROM campus_follows WHERE follower_id=:viewer AND author_id=:id) AS subscribed,
+   (SELECT muted FROM campus_follows WHERE follower_id=:viewer AND author_id=:id) AS subscriptionMuted,
+   EXISTS(SELECT 1 FROM campus_follows WHERE follower_id=:id AND author_id=:viewer) AS followsViewer
+ `).get({id,viewer:viewer?.id ?? 0});
  const relation=viewer&&!own?db.prepare('SELECT status,requester FROM campus_friendships WHERE user_a=min(?,?) AND user_b=max(?,?)').get(viewer.id,id,viewer.id,id):undefined;
  const relationship=relation?.status==='accepted'?'friend':relation?.status==='pending'?(Number(relation.requester)===viewer?.id?'outgoing':'incoming'):'none';
  const participation=db.prepare('SELECT catalog,entry_id AS id,action,status,created_at AS createdAt FROM campus_participation WHERE account_id=?').all(id).map(r=>({catalog:r.catalog as CampusParticipation['catalog'],id:String(r.id),action:r.action as CampusParticipation['action'],status:String(r.status),createdAt:String(r.createdAt)}));
@@ -44,5 +52,6 @@ export function studentProfile(viewer: ReturnType<typeof currentAccount>, raw: s
  const custom=db.prepare('SELECT updated_at FROM campus_profile_covers WHERE account_id=?').get(id);
  const cover=data.cover==='custom'&&custom?'custom':isProfileCover(data.cover)?data.cover:defaultCover;
  const tags=(value:unknown)=>String(value||'').split(',').map(s=>s.trim()).filter(Boolean);
- return {id,moderator:!!row.moderator,organizer:!!row.event_organizer,name:String(row.name),avatar:String(data.avatar||''),city:String(row.city),college:String(row.college),group:own||data.shareStudyGroup===true?String(row.group_name):'',program:String(data.specialization||data.program||''),course:String(data.course||''),about:String(data.about||''),skills:tags(data.skills),interests:tags(data.interests),link:(own||data.portfolioVisible===true)&&typeof data.link==='string'&&data.link.startsWith('https://')?data.link:'',cover,coverVersion:cover==='custom'?String(custom?.updated_at):undefined,own,relationship,canMessage:!!viewer&&!own,directoryVisible:data.directoryVisible===true,projects,friends,friendCount:canSeeFriends?friends.length:null,ideas,events,achievements,communities,applications:own?participation.filter(p=>p.action==='apply'):[]};
+ return {id, followers: Number(connections?.followers), followingCount: Number(connections?.following),
+  subscribed: Boolean(connections?.subscribed), subscriptionMuted: Boolean(connections?.subscriptionMuted), followsViewer: Boolean(connections?.followsViewer), moderator:!!row.moderator,organizer:!!row.event_organizer,name:String(row.name),avatar:String(data.avatar||''),city:String(row.city),college:String(row.college),group:own||data.shareStudyGroup===true?String(row.group_name):'',program:String(data.specialization||data.program||''),course:String(data.course||''),about:String(data.about||''),skills:tags(data.skills),interests:tags(data.interests),link:(own||data.portfolioVisible===true)&&typeof data.link==='string'&&data.link.startsWith('https://')?data.link:'',cover,coverVersion:cover==='custom'?String(custom?.updated_at):undefined,own,relationship,canMessage:!!viewer&&!own,directoryVisible:data.directoryVisible===true,projects,friends,friendCount:canSeeFriends?friends.length:null,ideas,events,achievements,communities,applications:own?participation.filter(p=>p.action==='apply'):[]};
 }

@@ -1,3 +1,4 @@
+import { followsPublications, isFollowPublication, notifyFollowers } from '../../../utils/campus-follows';
 import { canModerate, canOrganizeEvents } from '#shared/campus-roles';
 import { recordCampusModeration } from '../../../utils/campus-moderation';
 import { randomUUID } from 'node:crypto';
@@ -70,6 +71,10 @@ export default defineEventHandler(async event => {
     if (existingLegacy) db.prepare('UPDATE content SET payload = ?, hidden = ? WHERE id = ? AND kind = ?').run(JSON.stringify(payload), archived, id, legacyKind);
     else if (existingV4) db.prepare('UPDATE campus_opportunities SET payload = ?, archived = ? WHERE id = ?').run(JSON.stringify(payload), archived, id);
     else db.prepare('INSERT INTO campus_opportunities VALUES (?,?,?,?,?)').run(id, catalog, account.id, JSON.stringify(payload), archived);
+    if (!archived && followsPublications(catalog) && isFollowPublication(catalog, status) &&
+        (!existing || !isFollowPublication(catalog, previous.status))) {
+      notifyFollowers(Number(existing?.owner ?? account.id), catalog, id, payload.title);
+    }
     if (catalog === 'initiatives' && previous.status !== status) {
       db.prepare('INSERT INTO campus_initiative_history (entry_id,status,created_at) VALUES (?,?,?)').run(id, status, new Date().toISOString());
     }

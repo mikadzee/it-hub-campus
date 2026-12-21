@@ -5,8 +5,9 @@ import { communityChatRoute, maxPinnedChats, type CommunityConversation, type Di
 import SvgIcon from '~/components/shared/SvgIcon.vue';
 
 type Conversation = (DirectConversation & { kind: 'direct' } | CommunityConversation & { kind: 'community' }) & { key: string };
-interface Message { kind?: 'text'|'photo'|'sticker'; id: number; body: string; authorId: number; createdAt: string; author?: string; avatar?: string; moderator?: number }
-interface Thread { peer: string; peerId: number; peerAvatar?: string; icon?: string; blocked: boolean; accountId: number; peerRead: number; readId: number; messages: Message[]; hasOlder: boolean }
+interface MessagePreview { kind?: 'text'|'photo'|'sticker'; id: number; body: string; authorId: number; author?: string; deleted?: boolean }
+interface Message extends MessagePreview { createdAt: string; avatar?: string; moderator?: number; editedAt?: string; replyTo?: MessagePreview | null }
+interface Thread { peer: string; peerId: number; peerAvatar?: string; icon?: string; blocked: boolean; accountId: number; peerRead: number; readId: number; revision: number; messages: Message[]; hasOlder: boolean }
 
 const { data: session } = await useCampusAccount();
 const account = computed(() => session.value?.account);
@@ -52,11 +53,11 @@ const lightbox = ref<HTMLDialogElement>();
 const viewedPhoto = ref('');
 const emojis = ['😀','😂','🥹','😍','😎','🤔','😅','😮','😭','😤','🤯','🤝','👍','👎','👏','🙌','🔥','❤️','💜','✨','🎉','💯','🚀','👀','💻','🎮','🐙','🐳','🌊','⭐','😴','🫶'];
 function insertEmoji(emoji:string) {
-  const start = composer.value?.selectionStart ?? body.value.length;
+  const start = composer.value?.selectionStart ?? inputText.value.length;
   const end = composer.value?.selectionEnd ?? start;
-  const next = body.value.slice(0,start)+emoji+body.value.slice(end);
+  const next = inputText.value.slice(0,start)+emoji+inputText.value.slice(end);
   if(next.length>2000)return;
-  body.value=next;
+  inputText.value=next;
   nextTick(()=>{composer.value?.focus();composer.value?.setSelectionRange(start+emoji.length,start+emoji.length);});
 }
 async function choosePhoto(event:Event) {
@@ -130,6 +131,136 @@ const error = ref('');
 const sendError = ref('');
 const loading = ref(!!activeKey.value && !!account.value);
 const busy = ref(false);
+const replyId = ref<number>();
+const editing = ref<Message>();
+const editText = ref('');
+const inputText = computed({
+  get: () => editing.value ? editText.value : body.value,
+  set: (value: string) => { if (editing.value) editText.value = value; else body.value = value; },
+});
+const reply = computed(() => messages.value.find(item => item.id === replyId.value));
+const messageMenu = ref<HTMLElement>();
+const actionId = ref<number>();
+const actionMessage = computed(() => messages.value.find(item => item.id === actionId.value && !item.deleted));
+const deleteDialog = ref<HTMLDialogElement>();
+const pendingDelete = ref<Message>();
+const highlighted = ref<number>();
+const swipeOffset = ref(0);
+const swipeId = ref<number>();
+let gesture: { pointer: number; x: number; y: number; message: Message } | undefined;
+let swipedClick = false;
+
+function messageAuthor(item: MessagePreview) {
+  return item.authorId === account.value?.id ? 'Вы' : item.author || thread.value?.peer || 'Участник';
+}
+function preview(item: MessagePreview) {
+  if (item.deleted) return 'Сообщение удалено';
+  return item.body && item.kind !== 'sticker' ? item.body : item.kind === 'photo' ? 'Фотография' : 'Стикер';
+}
+function focusComposer() { void nextTick(() => composer.value?.focus({ preventScroll: true })); }
+function startReply(message: Message) {
+  if (message.deleted || thread.value?.blocked || busy.value) return;
+  messageMenu.value?.hidePopover();
+  editing.value = undefined;
+  replyId.value = message.id;
+  focusComposer();
+}
+function startEdit(message: Message) {
+  messageMenu.value?.hidePopover();
+  replyId.value = undefined;
+  picker.value = false;
+  editText.value = message.body;
+  editing.value = message;
+  focusComposer();
+}
+function resetSwipe() {
+  gesture = undefined;
+  swipeId.value = undefined;
+  swipeOffset.value = 0;
+}
+function swipeStart(event: PointerEvent, message: Message) {
+  swipedClick = false;
+  if (event.pointerType !== 'touch' || !event.isPrimary || message.deleted || thread.value?.blocked || busy.value) return;
+  gesture = { pointer: event.pointerId, x: event.clientX, y: event.clientY, message };
+}
+function swipeMove(event: PointerEvent) {
+  if (!gesture || event.pointerId !== gesture.pointer) return;
+  const horizontal = event.clientX - gesture.x;
+  const vertical = Math.abs(event.clientY - gesture.y);
+  if (vertical > 12 && vertical >= Math.abs(horizontal)) { resetSwipe(); return; }
+  if (horizontal < 8 && !swipeId.value) return;
+  swipeId.value = gesture.message.id;
+  swipeOffset.value = Math.max(0, Math.min(horizontal * .65, 48));
+}
+function swipeEnd(event: PointerEvent) {
+  if (!gesture || event.pointerId !== gesture.pointer) return;
+  const { x, y, message } = gesture;
+  const horizontal = event.clientX - x;
+  resetSwipe();
+  if (horizontal >= 56 && horizontal > Math.abs(event.clientY - y) * 1.4) {
+    swipedClick = true;
+    startReply(message);
+  }
+}
+function stopSwipeClick(event: MouseEvent) {
+  if (!swipedClick || !event.detail) return;
+  swipedClick = false;
+  event.preventDefault();
+  event.stopPropagation();
+}
+function messageContextMenu(event: MouseEvent, message: Message) {
+  if (message.deleted || (thread.value?.blocked && message.authorId !== account.value?.id)) return;
+  event.preventDefault();
+  void openMessageMenu(message, event);
+}
+async function openMessageMenu(message: Message, event: MouseEvent) {
+  if (message.deleted || busy.value) return;
+  const popover = messageMenu.value;
+  if (!popover) return;
+  const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect();
+  actionId.value = message.id;
+  await nextTick();
+  if (!popover.matches(':popover-open')) popover.showPopover();
+  const x = event.type === 'contextmenu' ? event.clientX : bounds.right;
+  const y = event.type === 'contextmenu' ? event.clientY : bounds.bottom;
+  Object.assign(popover.style, {
+    left: Math.max(8, Math.min(x - popover.offsetWidth, window.innerWidth - popover.offsetWidth - 8)) + 'px',
+    top: (y + popover.offsetHeight + 8 < window.innerHeight ? y + 4 : Math.max(8, y - popover.offsetHeight - 4)) + 'px',
+  });
+  popover.querySelector<HTMLButtonElement>('button:not([disabled])')?.focus({ preventScroll: true });
+}
+function confirmDelete(message: Message) {
+  messageMenu.value?.hidePopover();
+  pendingDelete.value = message;
+  deleteDialog.value?.showModal();
+}
+async function changeMessage(message: Message, action: 'edit' | 'delete') {
+  if (busy.value) return;
+  const version = generation;
+  if (action === 'delete') deleteDialog.value?.close();
+  busy.value = true;
+  sendError.value = '';
+  try {
+    const updated = await $fetch<Message>(threadPath.value + '/messages', {
+      method: 'PATCH', body: { ...threadQuery.value, id: message.id, action, body: editText.value.trim() },
+    });
+    if (version === generation) {
+      mergeMessages([updated]);
+      if (action === 'edit' || editing.value?.id === message.id) editing.value = undefined;
+      if (updated.deleted && replyId.value === message.id) replyId.value = undefined;
+      await load();
+    }
+    if (!disposed) await refreshChats();
+  } catch (error) {
+    if (version === generation) sendError.value = campusWritingError(error) ?? (action === 'edit' ? 'Не удалось сохранить сообщение.' : 'Не удалось удалить сообщение.');
+  } finally { busy.value = false; }
+}
+function jumpToMessage(id: number) {
+  const element = scroller.value?.querySelector<HTMLElement>('[data-message-id="' + id + '"]');
+  if (!element) return;
+  highlighted.value = id;
+  element.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+}
 const paging = ref(false);
 const hasOlder = ref(false);
 const atBottom = ref(true);
@@ -137,6 +268,25 @@ const scroller = ref<HTMLElement>();
 const composer = ref<HTMLTextAreaElement>();
 const visualHeight = ref(0);
 const keyboardOpen = ref(false);
+function keyboardTarget(event: KeyboardEvent) {
+  const target = event.target instanceof Element ? event.target : document.activeElement;
+  return !!target?.closest('input, textarea, select, button, a, [contenteditable], [role="textbox"], [role="combobox"], [role="menu"], summary');
+}
+function typeIntoChat(event: KeyboardEvent) {
+  if (event.defaultPrevented || event.isComposing || event.keyCode === 229 ||
+      event.ctrlKey || event.metaKey || event.altKey || Array.from(event.key).length !== 1 ||
+      !thread.value || thread.value.blocked || picker.value || !composer.value || keyboardTarget(event) ||
+      document.querySelector('dialog[open], :popover-open')) return;
+  event.preventDefault();
+  insertEmoji(event.key);
+}
+function focusNewChat() {
+  const desktop = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const focused = document.activeElement;
+  if (desktop && (!focused || focused === document.body || focused.matches('.v8-chat-row-link, .v9-quick-contacts a'))) {
+    focusComposer();
+  }
+}
 function viewportChanged() { const viewport = window.visualViewport; visualHeight.value = viewport?.height || window.innerHeight; keyboardOpen.value = (window.innerHeight - visualHeight.value) > 120; if (atBottom.value) void bottom(); }
 let generation = 0;
 let disposed = false;
@@ -212,7 +362,9 @@ async function load() {
     const newest = incoming.at(-1)?.id ?? 0;
     let cursor = incoming[0]?.id;
     let more = result.hasOlder;
-    while (latestLoaded !== undefined && cursor && cursor > latestLoaded && more) {
+    const mutation = thread.value && result.revision !== thread.value.revision;
+    const floor = mutation ? messages.value[0]?.id : latestLoaded;
+    while (floor !== undefined && cursor && cursor > floor && more) {
       const earlier = await $fetch<Thread>(path + '/messages', { query: { ...params, before: cursor } });
       if (version !== generation || activeKey.value !== key) return;
       incoming.unshift(...earlier.messages);
@@ -227,6 +379,7 @@ async function load() {
     error.value = '';
     if (first || follow) await bottom();
     else atBottom.value = nearBottom();
+    if (first && !result.blocked) focusNewChat();
   } catch {
     if (version === generation) error.value = 'Не удалось загрузить разговор.';
   } finally {
@@ -237,6 +390,13 @@ async function load() {
 }
 watch(activeKey, key => {
   closeMenu();
+  messageMenu.value?.hidePopover();
+  deleteDialog.value?.close();
+  pendingDelete.value = undefined;
+  editing.value = undefined;
+  replyId.value = undefined;
+  highlighted.value = undefined;
+  resetSwipe();
   generation++;
   picker.value=false;
   pickerTab.value = 'emoji';
@@ -258,16 +418,21 @@ watch(signal, () => {
   if (activeKey.value) void load();
 });
 function visibility() { if (!document.hidden) { void refreshChats(); void load(); } }
-onMounted(() => { mounted = true; if (account.value) void refreshChats(); void load(); document.addEventListener('visibilitychange', visibility); window.visualViewport?.addEventListener('resize',viewportChanged); viewportChanged(); });
-onBeforeUnmount(() => { disposed = true; queued = false; generation++; document.removeEventListener('visibilitychange', visibility); window.visualViewport?.removeEventListener('resize',viewportChanged); });
+onMounted(() => { mounted = true; if (account.value) void refreshChats(); void load(); document.addEventListener('visibilitychange', visibility); window.addEventListener('keydown', typeIntoChat); window.visualViewport?.addEventListener('resize',viewportChanged); viewportChanged(); });
+onBeforeUnmount(() => { disposed = true; queued = false; generation++; document.removeEventListener('visibilitychange', visibility); window.removeEventListener('keydown', typeIntoChat); window.visualViewport?.removeEventListener('resize',viewportChanged); });
 
 async function send(sticker?:string) {
+  if (editing.value) {
+    if (editText.value.trim()) await changeMessage(editing.value, 'edit');
+    return;
+  }
   const text = sticker || body.value.trim(), id = active.value, key = activeKey.value, version = generation;
   const group = !!room.value;
   const image = sticker ? '' : photo.value;
   const kind = sticker ? 'sticker' : image ? 'photo' : 'text';
   if ((!text&&!image) || busy.value || preparing.value || !thread.value || thread.value.blocked) return;
-  const identity=JSON.stringify([kind,text,image]);
+  const target = reply.value?.deleted ? undefined : replyId.value;
+  const identity=JSON.stringify([kind,text,image,target]);
   let requestId: string | undefined;
   if (!group) {
     const previous = pendingRequests.get(id);
@@ -279,13 +444,14 @@ async function send(sticker?:string) {
   sendError.value = '';
   try {
     const message = await $fetch<Message>(threadPath.value + '/messages', {
-      method: 'POST', body: group ? { ...threadQuery.value, body: text } : { body: text, kind, image: image || undefined, requestId },
+      method: 'POST', body: group ? { ...threadQuery.value, body: text, replyTo: target } : { body: text, kind, image: image || undefined, requestId, replyTo: target },
     });
     if (!group) pendingRequests.delete(id);
     if (!sticker && (drafts[key] || '').trim() === text) drafts[key] = '';
     if(image && photos[id]===image)delete photos[id];
     if(sticker && version===generation)picker.value=false;
     if (version === generation) {
+      if (replyId.value === target) replyId.value = undefined;
       mergeMessages([message]);
       await bottom();
       composer.value?.focus();
@@ -385,19 +551,29 @@ useHead({ title: 'Сообщения · IThub Socialnet' });
             <div v-else class="v8-message-stack">
               <template v-for="(message,index) in messages" :key="message.id">
                 <div v-if="!index||dateKey(message.createdAt)!==dateKey(messages[index-1]!.createdAt)" class="v8-message-day"><span>{{dayLabel(message.createdAt)}}</span></div>
-                <div class="v8-message-row" :class="{own:message.authorId===thread.accountId, compact:index&&messages[index-1]!.authorId===message.authorId&&dateKey(messages[index-1]!.createdAt)===dateKey(message.createdAt)}">
+                <div class="v8-message-row" :data-message-id="message.id" :class="{own:message.authorId===thread.accountId, compact:index&&messages[index-1]!.authorId===message.authorId&&dateKey(messages[index-1]!.createdAt)===dateKey(message.createdAt), 'message-highlighted': highlighted === message.id}">
                   <span v-if="message.authorId !== thread.accountId" class="v9-incoming-avatar"
                     :class="{ hidden: index && messages[index - 1]!.authorId === message.authorId && dateKey(messages[index - 1]!.createdAt) === dateKey(message.createdAt) }"
                     :style="avatarStyle(room ? message.authorId : thread.peerId)">
                     <CampusAvatar :name="message.author || thread.peer" :avatar="message.avatar || (!room ? thread.peerAvatar : undefined)" />
                   </span>
-                  <div class="v9-message-content">
-                    <div class="v8-message-bubble" :class="{ 'is-sticker': message.kind === 'sticker', 'is-photo': message.kind === 'photo' }">
+                  <div class="v9-message-content" :class="{ 'message-swiping': swipeId === message.id }"
+                    :style="swipeId === message.id ? { translate: swipeOffset + 'px' } : undefined">
+                    <div class="v8-message-bubble" :class="{ 'is-sticker': !message.deleted && message.kind === 'sticker', 'is-photo': !message.deleted && message.kind === 'photo' }"
+                      @pointerdown="swipeStart($event, message)" @pointermove="swipeMove" @pointerup="swipeEnd" @pointercancel="resetSwipe"
+                      @click.capture="stopSwipeClick" @contextmenu="messageContextMenu($event, message)">
                       <div v-if="room && message.author && message.authorId !== thread.accountId" class="community-message-author">
                         <NuxtLink :to="'/profile/' + message.authorId">{{ message.author }}</NuxtLink>
                         <span v-if="message.moderator" class="v4-badge">Модератор</span>
                       </div>
-                      <img v-if="message.kind === 'sticker'" :src="campusAvatarPath(message.body)" alt="Стикер" class="v11-sticker">
+                      <button v-if="message.replyTo && !message.deleted" type="button" class="message-quote"
+                        :disabled="!messages.some(item => item.id === message.replyTo?.id)"
+                        @click="jumpToMessage(message.replyTo.id)">
+                        <strong>{{ messageAuthor(message.replyTo) }}</strong>
+                        <span>{{ preview(message.replyTo) }}</span>
+                      </button>
+                      <p v-if="message.deleted" class="message-deleted">Сообщение удалено</p>
+                      <img v-else-if="message.kind === 'sticker'" :src="campusAvatarPath(message.body)" alt="Стикер" class="v11-sticker">
                       <template v-else-if="message.kind === 'photo'">
                         <button type="button" class="v11-photo-open" aria-label="Открыть фотографию" @click="showPhoto('/api/chats/' + active + '/photo/' + message.id)">
                           <img :src="'/api/chats/' + active + '/photo/' + message.id" alt="Фотография в сообщении" @load="atBottom && bottom()">
@@ -407,10 +583,15 @@ useHead({ title: 'Сообщения · IThub Socialnet' });
                       <p v-else>{{ message.body }}</p>
                     </div>
                     <div class="v8-message-meta">
+                      <span v-if="message.editedAt && !message.deleted">изм.</span>
                       <time :datetime="message.createdAt">{{ clock(message.createdAt) }}</time>
-                      <span v-if="!room && message.authorId === thread.accountId" class="v8-message-check" :aria-label="message.id <= thread.peerRead ? 'Прочитано' : 'Отправлено'" :title="message.id <= thread.peerRead ? 'Прочитано' : 'Отправлено'">
+                      <span v-if="!message.deleted && !room && message.authorId === thread.accountId" class="v8-message-check" :aria-label="message.id <= thread.peerRead ? 'Прочитано' : 'Отправлено'" :title="message.id <= thread.peerRead ? 'Прочитано' : 'Отправлено'">
                         <CampusGlyph :name="message.id <= thread.peerRead ? 'check-check' : 'check'" />
                       </span>
+                      <button v-if="!message.deleted && (!thread.blocked || message.authorId === thread.accountId)" type="button" class="message-more" aria-label="Действия с сообщением"
+                        aria-controls="message-actions" :aria-disabled="busy" @click="openMessageMenu(message, $event)">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -421,23 +602,55 @@ useHead({ title: 'Сообщения · IThub Socialnet' });
         <button v-if="thread&&!atBottom" class="v8-jump-bottom v8-chat-icon-button" aria-label="К последним сообщениям" @click="bottom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>
         <footer v-if="thread" class="v8-composer">
           <p v-if="sendError" role="alert" class="v4-error">{{sendError}}</p>
-          <div v-if="photo&&!thread.blocked" class="v11-photo-preview"><img :src="photo" alt="Фото для отправки"><span>Фотография готова к отправке</span><button type="button" class="v4-button" :disabled="busy" @click="delete photos[active]">Убрать</button></div>
-          <div v-if="picker&&!thread.blocked" class="v11-emoji-picker"><div class="v8-chat-filters"><button :aria-pressed="pickerTab==='emoji'" @click="pickerTab='emoji'">Эмодзи</button><button v-if="!room" :aria-pressed="pickerTab==='sticker'" @click="pickerTab='sticker'">Стикеры</button><button aria-label="Закрыть" @click="picker=false">×</button></div><div v-if="pickerTab==='emoji'" class="v11-emoji-grid"><button v-for="emoji in emojis" :key="emoji" @click="insertEmoji(emoji)">{{emoji}}</button></div><div v-else class="v11-sticker-grid"><button v-for="sticker in campusAvatars" :key="sticker.id" :disabled="busy" :aria-label="'Отправить стикер '+sticker.name" @click="send(sticker.id)"><img :src="campusAvatarPath(sticker.id)" :alt="sticker.name"></button></div></div>
+          <div v-if="(reply || editing) && !thread.blocked" class="composer-context">
+            <svg v-if="reply" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 10-5 5 5 5m-5-5h10a5 5 0 0 0 5-5V4"/></svg>
+            <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h8M4 16l-1 5 5-1L20 8l-4-4Z"/></svg>
+            <div class="message-quote">
+              <strong>{{ reply ? (reply.authorId === account.id ? 'Ответ на своё сообщение' : 'Ответ для ' + messageAuthor(reply)) : 'Редактирование сообщения' }}</strong>
+              <span>{{ preview((reply || editing)!) }}</span>
+            </div>
+            <button type="button" class="v11-composer-action" :aria-label="reply ? 'Отменить ответ' : 'Отменить редактирование'"
+              :disabled="busy" @click="replyId = undefined; editing = undefined">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+          <div v-if="photo&&!thread.blocked&&!editing" class="v11-photo-preview"><img :src="photo" alt="Фото для отправки"><span>Фотография готова к отправке</span><button type="button" class="v4-button" :disabled="busy" @click="delete photos[active]">Убрать</button></div>
+          <div v-if="picker&&!thread.blocked" class="v11-emoji-picker"><div class="v8-chat-filters"><button :aria-pressed="pickerTab==='emoji'" @click="pickerTab='emoji'">Эмодзи</button><button v-if="!room&&!editing" :aria-pressed="pickerTab==='sticker'" @click="pickerTab='sticker'">Стикеры</button><button aria-label="Закрыть" @click="picker=false">×</button></div><div v-if="pickerTab==='emoji'" class="v11-emoji-grid"><button v-for="emoji in emojis" :key="emoji" @click="insertEmoji(emoji)">{{emoji}}</button></div><div v-else class="v11-sticker-grid"><button v-for="sticker in campusAvatars" :key="sticker.id" :disabled="busy" :aria-label="'Отправить стикер '+sticker.name" @click="send(sticker.id)"><img :src="campusAvatarPath(sticker.id)" :alt="sticker.name"></button></div></div>
           <form v-if="!thread.blocked" @submit.prevent="send()">
             <input v-if="!room" ref="fileInput" hidden type="file" accept="image/jpeg,image/png,image/webp" @change="choosePhoto">
-            <button v-if="!room" type="button" class="v11-composer-action" aria-label="Прикрепить фотографию" :disabled="busy||preparing" @click="fileInput?.click()"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round"><path d="m8 13 6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l9-9"/></svg></button>
+            <button v-if="!room&&!editing" type="button" class="v11-composer-action" aria-label="Прикрепить фотографию" :disabled="busy||preparing" @click="fileInput?.click()"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round"><path d="m8 13 6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l9-9"/></svg></button>
             <button type="button" class="v11-composer-action" :aria-label="room ? 'Эмодзи' : 'Эмодзи и стикеры'" :aria-expanded="picker" @click="picker=!picker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 14c2 3 6 3 8 0M9 9h.01M15 9h.01"/></svg></button>
-            <textarea ref="composer" v-model="body" aria-label="Сообщение" :placeholder="room ? 'Сообщение в сообщество…' : 'Напиши сообщение…'" maxlength="2000" rows="1" @keydown.enter="enter"/>
-            <button class="v8-send" type="submit" :disabled="busy||preparing||(!body.trim()&&!photo)" aria-label="Отправить сообщение"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 3-7 18-3.5-7.5L3 10zM10.5 13.5 21 3"/></svg></button>
+            <textarea ref="composer" v-model="inputText" :aria-label="editing ? 'Правка сообщения' : 'Сообщение'" :placeholder="room ? 'Сообщение в сообщество…' : 'Напиши сообщение…'" maxlength="2000" rows="1" @keydown.enter="enter"/>
+            <button class="v8-send" type="submit" :disabled="busy||preparing||(!inputText.trim()&&(!!editing||!photo))" :aria-label="editing ? 'Сохранить сообщение' : 'Отправить сообщение'">
+              <svg v-if="editing" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+              <svg v-else viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 3-7 18-3.5-7.5L3 10zM10.5 13.5 21 3"/></svg>
+            </button>
           </form>
           <p v-if="thread.blocked" class="v4-muted">Отправка сообщений недоступна.</p>
-          <div v-else class="v8-composer-hint"><span>Enter — отправить · Shift+Enter — новая строка</span><span v-if="body.length">{{body.length}} / 2000</span></div>
+          <div v-else class="v8-composer-hint"><span>Enter — {{ editing ? 'сохранить' : 'отправить' }} · Shift+Enter — новая строка</span><span v-if="inputText.length">{{inputText.length}} / 2000</span></div>
         </footer>
       </section>
       <section v-else class="v8-chat-thread v8-chat-placeholder">
         <div class="v8-chat-empty"><span class="v8-placeholder-icon"><SvgIcon icon="icon-chat"/></span><h2>Твоя переписка</h2><p>Выбери диалог слева или познакомься с кем-нибудь новым.</p><NuxtLink to="/friends" class="v4-button">Найти собеседника</NuxtLink></div>
       </section>
     </div>
+    <div id="message-actions" ref="messageMenu" popover="auto" class="conversation-actions" aria-label="Действия с сообщением">
+      <template v-if="actionMessage">
+        <button v-if="!thread?.blocked" type="button" @click="startReply(actionMessage)">Ответить</button>
+        <template v-if="actionMessage.authorId === account?.id">
+          <button v-if="actionMessage.kind !== 'sticker' && !thread?.blocked" type="button" @click="startEdit(actionMessage)">Редактировать</button>
+          <button type="button" class="delete-message-action" @click="confirmDelete(actionMessage)">Удалить</button>
+        </template>
+      </template>
+    </div>
+    <dialog ref="deleteDialog" class="delete-message-dialog" aria-labelledby="delete-message-title">
+      <h2 id="delete-message-title">Удалить сообщение?</h2>
+      <p>Текст и вложение исчезнут у всех участников переписки.</p>
+      <div>
+        <button type="button" class="v4-button" autofocus @click="deleteDialog?.close()">Отмена</button>
+        <button v-if="pendingDelete" type="button" class="v4-button delete-confirm" @click="changeMessage(pendingDelete, 'delete')">Удалить</button>
+      </div>
+    </dialog>
     <div id="conversation-actions" ref="menu" popover="auto" class="conversation-actions" aria-label="Настройки диалога" @toggle="menuOpen = menu?.matches(':popover-open') ?? false">
       <template v-if="menuChat">
         <button type="button" :disabled="preferencePending || (!menuChat.pinnedAt && pinCount >= maxPinnedChats)" @click="updatePreference({ pinned: !menuChat.pinnedAt })">
@@ -473,5 +686,77 @@ useHead({ title: 'Сообщения · IThub Socialnet' });
 .v8-message-check { display: inline-flex; align-items: center; margin-inline-start: 4px; }
 .v8-message-check .campus-glyph { width: 15px; height: 15px; }
 .conversation-feedback { padding: 8px 16px; }
+.v8-chat-history { overflow-x: hidden; }
+.v8-message-bubble { touch-action: pan-y pinch-zoom; }
+.v9-message-content { transition: translate .16s ease-out; }
+.v9-message-content.message-swiping { transition: none; }
+.message-highlighted .v8-message-bubble { outline: 2px solid #a254c9; outline-offset: 2px; }
+.message-quote {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+  padding: 7px 9px;
+  margin-bottom: 6px;
+  border: 0;
+  border-inline-start: 3px solid #cf9bec;
+  border-radius: 6px;
+  background: #ffffff19;
+  color: inherit;
+  text-align: start;
+  font-size: 12px;
+}
+button.message-quote:not(:disabled) { cursor: pointer; }
+.message-quote strong, .message-quote span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.message-quote span { opacity: .83; }
+.own .message-quote, .is-sticker .message-quote, .composer-context .message-quote {
+  background: #f3e8fa;
+  color: #562373;
+  border-inline-start-color: #9c4fc3;
+}
+.composer-context {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 7px;
+  color: #7f369f;
+}
+.composer-context > svg { width: 20px; height: 20px; }
+.composer-context .message-quote { margin: 0; }
+.message-deleted { font-style: italic; opacity: .73; }
+.message-more {
+  width: 28px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0;
+}
+.message-more svg { width: 17px; height: 17px; }
+.v8-message-row:hover .message-more, .message-more:focus-visible { opacity: 1; }
+.message-more:is(:hover, :focus-visible) { background: #f0e2fa; }
+.conversation-actions .delete-message-action { color: #a3204d; }
+.delete-message-dialog {
+  width: min(360px, calc(100vw - 32px));
+  padding: 20px;
+  margin: auto;
+  border: 1px solid var(--v4-line);
+  border-radius: 16px;
+  color: var(--v4-ink);
+  background: #fff;
+}
+.delete-message-dialog::backdrop { background: #20172980; }
+.delete-message-dialog h2 { font-size: 19px; }
+.delete-message-dialog p { margin-block: 9px 16px; color: var(--v4-muted); }
+.delete-message-dialog > div { display: flex; gap: 8px; justify-content: flex-end; }
+.delete-confirm { color: #a3204d; }
+@media (hover: none) { .message-more { opacity: 1; min-height: 32px; } }
+@media (prefers-reduced-motion: reduce) { .v9-message-content { transition: none; } }
 @media (hover: none) { .conversation-more { opacity: 1; } }
 </style>

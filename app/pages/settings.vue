@@ -5,6 +5,7 @@ const { data, refresh } = await useCampusAccount();
 const selectedCampus = useState<string>('selected-campus', () => '');
 const campusCookie = useCookie<string | null>('ithub-view-campus', {path:'/',sameSite:'lax'});
 const account = computed(() => data.value?.account);
+const avatarDialog = ref<InstanceType<typeof import('~/components/CampusProfileAvatarDialog.vue').default>>();
 const section = ref('Личная информация');
 const sections = computed(() => [
   'Личная информация', 'Аватар', 'Учебная информация', 'Навыки и интересы', 'Уведомления',
@@ -13,9 +14,14 @@ const currentSkills = parseProfileOptions(String(account.value?.skills ?? ''), s
 const currentInterests = parseProfileOptions(String(account.value?.interests ?? ''), interestGroups);
 const legacyOptions = ref(!!(currentSkills?.invalid.length || currentInterests?.invalid.length));
 const form = reactive({
-  name: account.value?.name ?? '', avatar: String(account.value?.avatar ?? ''), about: String(account.value?.about ?? ''), course: String(account.value?.course ?? ''),
+  name: account.value?.name ?? '', about: String(account.value?.about ?? ''), course: String(account.value?.course ?? ''),
   specialization: String(account.value?.specialization ?? ''), skills: currentSkills?.selected ?? [],
   interests: currentInterests?.selected ?? [], link: String(account.value?.link ?? ''),
+  notificationSound: account.value?.notificationSound !== false,
+  chatAlerts: account.value?.chatAlerts !== false,
+  subscriberAlerts: account.value?.subscriberAlerts !== false,
+  followAlerts: account.value?.followAlerts !== false,
+  friendAlerts: typeof account.value?.friendAlerts === 'boolean' ? account.value.friendAlerts : account.value?.opportunityAlerts !== false,
   opportunityAlerts: account.value?.opportunityAlerts !== false,
   directoryVisible: account.value?.directoryVisible === true,
   shareStudyGroup: account.value?.shareStudyGroup === true,
@@ -52,7 +58,7 @@ useHead({ title: 'Настройки · IThub Socialnet' });
         <label>Ссылка на портфолио<input v-model="form.link" type="url" placeholder="https://"></label>
         <p class="v4-muted">{{ account.email }}</p><CampusCheckbox v-model="form.directoryVisible">Показывать меня в поиске студентов</CampusCheckbox><CampusCheckbox v-if="form.directoryVisible" v-model="form.shareStudyGroup">Разрешить рекомендации одногруппников</CampusCheckbox><CampusCheckbox v-if="form.directoryVisible" v-model="form.portfolioVisible">Показывать портфолио, участие в проектах и достижения</CampusCheckbox><CampusCheckbox v-if="form.directoryVisible" v-model="form.shareFriends">Показывать друзей в профиле</CampusCheckbox><CampusCheckbox v-if="form.directoryVisible" v-model="form.shareEvents">Показывать мои мероприятия</CampusCheckbox><CampusCheckbox v-if="form.directoryVisible" v-model="form.shareCommunities">Показывать мои сообщества</CampusCheckbox><button type="button" class="v4-button" @click="logout">Выйти из аккаунта</button>
       </template>
-      <template v-else-if="section === 'Аватар'"><CampusAvatarPicker v-model="form.avatar"/></template>
+      <template v-else-if="section === 'Аватар'"><div class="settings-avatar"><CampusAvatar :name="account.name" :avatar="account.avatar" /></div><button type="button" class="v4-button primary" @click="avatarDialog?.open()">Изменить аватар</button></template>
       <template v-else-if="section === 'Учебная информация'">
         <p>{{ [account.city, account.college, account.group].filter(Boolean).join(' · ') }}</p>
         <p class="v4-muted">Кампус и учебную группу подтверждает администрация.</p>
@@ -64,12 +70,22 @@ useHead({ title: 'Настройки · IThub Socialnet' });
         <CampusProfileSelect v-model="form.interests" label="Интересы" placeholder="Найти интерес" :groups="interestGroups" />
         <p v-if="legacyOptions" class="v4-muted">В профиле есть старые значения вне каталога. При сохранении останутся выбранные варианты.</p>
       </template>
-      <CampusCheckbox v-else v-model="form.opportunityAlerts">Получать уведомления о возможностях</CampusCheckbox>
+      <template v-else>
+        <CampusCheckbox v-model="form.notificationSound">Воспроизводить звук уведомлений</CampusCheckbox>
+        <CampusCheckbox v-model="form.chatAlerts">Уведомления о сообщениях</CampusCheckbox>
+        <CampusCheckbox v-model="form.subscriberAlerts">Уведомления о новых подписчиках</CampusCheckbox>
+        <CampusCheckbox v-model="form.followAlerts">Уведомления о публикациях подписок</CampusCheckbox>
+        <CampusCheckbox v-model="form.friendAlerts">Уведомления о друзьях</CampusCheckbox>
+        <CampusCheckbox v-model="form.opportunityAlerts">Уведомления о возможностях</CampusCheckbox>
+        <button type="button" class="v4-button" @click="previewNotificationSound">Прослушать звук</button>
+      </template>
       <p v-if="result" :class="{ 'v4-error': error }" role="status">{{ result }}</p>
-      <button class="v4-button primary" :disabled="pending">{{ pending ? 'Сохраняем…' : 'Сохранить' }}</button>
+      <button v-if="section !== 'Аватар'" class="v4-button primary" :disabled="pending">{{ pending ? 'Сохраняем…' : 'Сохранить' }}</button>
     </form>
   </div>
+  <CampusProfileAvatarDialog v-if="account" ref="avatarDialog" :name="account.name" :avatar="String(account.avatar ?? '')" @saved="refresh" />
 </template>
 <style scoped>
+.settings-avatar { width: 84px; height: 84px; border-radius: 50%; overflow: hidden; }
 @media(min-width:841px) { .settings-columns { grid-template-columns: 220px minmax(0, 1fr); } }
 </style>

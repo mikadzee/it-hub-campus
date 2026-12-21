@@ -8,7 +8,7 @@ export default defineEventHandler(async event=>{
  if(length>2_810_000)throw createError({statusCode:413,statusMessage:'Cover too large'});
  const body=await readBody(event);
  const choice=body?.cover;
- const db=profileDb(), profile=JSON.parse(account.profile);
+ const db=profileDb();
  let image:Buffer|undefined;
  if(choice==='custom'){
   if(typeof body.image!=='string'||body.image.length>2_800_000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(body.image))throw createError({statusCode:400,statusMessage:'Invalid JPEG'});
@@ -20,8 +20,7 @@ export default defineEventHandler(async event=>{
  try{
   if(image)db.prepare('INSERT INTO campus_profile_covers VALUES(?,?,?) ON CONFLICT(account_id) DO UPDATE SET image=excluded.image,updated_at=excluded.updated_at').run(account.id,image,new Date().toISOString());
   else db.prepare('DELETE FROM campus_profile_covers WHERE account_id=?').run(account.id);
-  profile.cover=choice;
-  db.prepare('UPDATE accounts SET profile=? WHERE id=?').run(JSON.stringify(profile),account.id);
+  db.prepare("UPDATE accounts SET profile=json_set(profile, '$.cover', ?) WHERE id=?").run(choice,account.id);
   db.exec('COMMIT');
  }catch(error){db.exec('ROLLBACK');throw error;}
  return {ok:true};

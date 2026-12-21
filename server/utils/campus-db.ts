@@ -26,6 +26,18 @@ export function campusDb() {
       city TEXT NOT NULL DEFAULT '', college TEXT NOT NULL DEFAULT '', group_name TEXT NOT NULL DEFAULT '',
       profile TEXT NOT NULL DEFAULT '{}', password_hash TEXT NOT NULL, blocked INTEGER NOT NULL DEFAULT 0
     );
+    CREATE TABLE IF NOT EXISTS campus_profile_avatars (
+      account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+      image BLOB NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS campus_follows (
+      follower_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+      author_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL,
+      PRIMARY KEY (follower_id, author_id),
+      CHECK (follower_id <> author_id)
+    );
+    CREATE INDEX IF NOT EXISTS campus_follows_author ON campus_follows(author_id, follower_id);
     CREATE TABLE IF NOT EXISTS sessions (
       token TEXT PRIMARY KEY, account_id INTEGER NOT NULL REFERENCES accounts(id), expires INTEGER NOT NULL
     );
@@ -100,6 +112,9 @@ export function campusDb() {
       action TEXT NOT NULL, target INTEGER NOT NULL, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
   `);
+  if (!db.prepare('PRAGMA table_info(campus_follows)').all().some(column => column.name === 'muted')) {
+    db.exec('ALTER TABLE campus_follows ADD COLUMN muted INTEGER NOT NULL DEFAULT 0');
+  }
   const accountColumns = db.prepare('PRAGMA table_info(accounts)').all();
   if (!accountColumns.some(column => column.name === 'moderator')) {
     db.exec('ALTER TABLE accounts ADD COLUMN moderator INTEGER NOT NULL DEFAULT 0 CHECK(moderator IN (0,1))');
@@ -142,6 +157,18 @@ export function campusDb() {
     CREATE TABLE IF NOT EXISTS community_messages (id INTEGER PRIMARY KEY, slug TEXT NOT NULL REFERENCES discussion_categories(slug), city TEXT NOT NULL, author_id INTEGER NOT NULL REFERENCES accounts(id), body TEXT NOT NULL, created_at TEXT NOT NULL);
     CREATE INDEX IF NOT EXISTS community_messages_thread ON community_messages(slug,city,id);
     CREATE INDEX IF NOT EXISTS community_messages_author ON community_messages(author_id,created_at);`);
+  for (const table of ['chat_messages', 'community_messages']) {
+    const columns = db.prepare(`PRAGMA table_info(${table})`).all();
+    const additions = {
+      reply_to: 'INTEGER',
+      edited_at: 'TEXT',
+      deleted: 'INTEGER NOT NULL DEFAULT 0',
+      revision: 'INTEGER NOT NULL DEFAULT 0',
+    };
+    for (const [name, definition] of Object.entries(additions)) {
+      if (!columns.some(column => column.name === name)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${definition}`);
+    }
+  }
   const memberColumns = db.prepare('PRAGMA table_info(community_members)').all();
   if (!memberColumns.some(column => column.name === 'pinned_at')) {
     db.exec('ALTER TABLE community_members ADD COLUMN pinned_at TEXT');

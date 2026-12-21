@@ -41,12 +41,13 @@ export interface CampusOpportunity {
   past?: boolean;
   participants?: number;
   support?: number;
+  members?: { id: number; name: string; avatar?: string }[];
   history?: { status: string; createdAt: string }[];
 }
 
 export type CampusAction = 'bookmark' | 'register' | 'apply' | 'vote' | 'join';
 export interface CampusParticipation { catalog: CampusCatalog; id: string; action: CampusAction; status: string; createdAt: string }
-export interface CampusNotification { id: number; title: string; path: string; createdAt: string; readAt: string | null }
+export interface CampusNotification { id: number; title: string; path: string; createdAt: string; readAt: string | null; actorName?: string; actorAvatar?: string }
 
 export const campusLabels: Record<CampusCatalog, string> = {
   events: 'Мероприятия', projects: 'Проекты', initiatives: 'Идеи студентов', career: 'Карьера',

@@ -32,10 +32,15 @@ async function open(alert: CampusNotification) {
       <NuxtLink v-if="chatUnread" to="/chats" class="v8-alert-chat" @click="menu && (menu.open = false)"><SvgIcon icon="icon-chat"/><span>Непрочитанные сообщения</span><b>{{chatUnread}}</b></NuxtLink>
       <p v-if="!alerts.length && !chatUnread" class="v4-muted">Нет новых уведомлений.</p>
       <div v-if="alerts.length" class="v4-stack v4-alert-list">
-        <NuxtLink v-for="alert in alerts" :key="alert.id" :to="alert.path" :class="{ 'v4-link': !alert.readAt }" @click="open(alert)">{{ alert.title }}</NuxtLink>
+        <NuxtLink v-for="alert in alerts" :key="alert.id" :to="alert.path" :class="{ 'v4-link': !alert.readAt }" @click="open(alert)"><span v-if="alert.actorName" class="notification-author"><CampusAvatar :name="alert.actorName" :avatar="alert.actorAvatar" /></span><span>{{ alert.title }}</span></NuxtLink>
       </div>
       <button v-if="unread" class="v4-button" type="button" :disabled="marking" @click="readAll">Отметить все прочитанными</button>
       <p v-if="error" class="v4-error" role="alert">Не удалось обновить уведомления.</p>
     </div>
   </details>
 </template>
+
+<style scoped>
+.v4-alert-list a { display:flex; align-items:center; gap:7px; }
+.notification-author { width:27px; height:27px; flex:none; border-radius:50%; overflow:hidden; }
+</style>

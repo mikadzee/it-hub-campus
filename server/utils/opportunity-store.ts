@@ -4,7 +4,7 @@ import { campusDb } from './campus-db';
 import { contentRows } from './campus-content';
 import { campusFixtures } from './opportunity-fixtures';
 
-export const campusAlertPaths = `(path LIKE '/events/%' OR path LIKE '/projects/%' OR path LIKE '/ideas/%' OR path LIKE '/initiatives/%' OR path IN ('/friends','/settings','/events') OR path LIKE '/communities?topic=%')`;
+export const campusAlertPaths = `(path LIKE '/profile/%' OR path LIKE '/events/%' OR path LIKE '/projects/%' OR path LIKE '/ideas/%' OR path LIKE '/initiatives/%' OR path IN ('/friends','/settings','/events') OR path LIKE '/communities?topic=%')`;
 
 export function opportunityDb() {
   const db = campusDb();
@@ -22,10 +22,16 @@ export function opportunityDb() {
       id INTEGER PRIMARY KEY, account_id INTEGER NOT NULL REFERENCES accounts(id), title TEXT NOT NULL,
       path TEXT NOT NULL, created_at TEXT NOT NULL, read_at TEXT
     );
+    CREATE TABLE IF NOT EXISTS campus_follow_publications (
+      catalog TEXT NOT NULL, entry_id TEXT NOT NULL, PRIMARY KEY(catalog, entry_id)
+    );
     CREATE TABLE IF NOT EXISTS campus_initiative_history (
       id INTEGER PRIMARY KEY, entry_id TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL
     );
   `);
+  if (!db.prepare('PRAGMA table_info(campus_notifications)').all().some(column => column.name === 'actor_id')) {
+    db.exec('ALTER TABLE campus_notifications ADD COLUMN actor_id INTEGER REFERENCES accounts(id)');
+  }
   return db;
 }
 
@@ -64,10 +70,10 @@ export function opportunities(catalog: CampusCatalog, manage = false): CampusOpp
   }));
 }
 
-export function notifyOpportunity(user: number, title: string, catalog: CampusCatalog, id: string) {
+export function notifyOpportunity(user: number, title: string, catalog: CampusCatalog, id: string, anchor?: string, actorId?: number) {
   const db = opportunityDb();
   const account = db.prepare('SELECT profile FROM accounts WHERE id = ?').get(user);
   if (account && JSON.parse(String(account.profile)).opportunityAlerts === false) return;
-  db.prepare('INSERT INTO campus_notifications (account_id,title,path,created_at) VALUES (?,?,?,?)')
-    .run(user, title, campusPath(catalog, id), new Date().toISOString());
+  db.prepare('INSERT INTO campus_notifications (account_id,title,path,created_at,actor_id) VALUES (?,?,?,?,?)')
+    .run(user, title, campusPath(catalog, id) + (anchor ? '#' + encodeURIComponent(anchor) : ''), new Date().toISOString(), actorId ?? null);
 }

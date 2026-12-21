@@ -1,4 +1,5 @@
 import type { Ref } from 'vue';
+import { enableNotificationAudio, playNotificationSound } from './previewNotificationSound';
 import type { CampusNotification } from '#shared/opportunities';
 
 interface LiveState {
@@ -14,7 +15,7 @@ interface LiveState {
 export const useChatSignal = () => useState('campus-chat-signal', () => 0);
 export const useChatUnread = () => useState('campus-chat-unread', () => 0);
 
-export function useCampusRealtime(accountId: Ref<number | undefined>, alerts: Ref<CampusNotification[]>) {
+export function useCampusRealtime(accountId: Ref<number | undefined>, alerts: Ref<CampusNotification[]>, preferences: Readonly<Ref<{ sound: boolean; chat: boolean }>>) {
   const route = useRoute();
   const chatSignal = useChatSignal();
   const chatUnread = useChatUnread();
@@ -35,6 +36,7 @@ export function useCampusRealtime(accountId: Ref<number | undefined>, alerts: Re
     dismiss();
     toast.value = { title, path, kind };
     dismissTimer = setTimeout(dismiss, 6500);
+    if (preferences.value.sound) void playNotificationSound();
   }
   async function consume(state: LiveState, version: number) {
     if (version !== generation) return;
@@ -43,7 +45,7 @@ export function useCampusRealtime(accountId: Ref<number | undefined>, alerts: Re
     chatUnread.value = state.chatUnread;
     if (!prior || prior.chatVersion !== state.chatVersion) {
       chatSignal.value++;
-      if (prior && state.latestIncoming > (prior.latestReceived ?? prior.latestIncoming) && state.chatUnread > 0 &&
+      if (preferences.value.chat && prior && state.latestIncoming > (prior.latestReceived ?? prior.latestIncoming) && state.chatUnread > 0 &&
           !(route.path === '/chats' && Number(route.query.id) === state.incomingChat && !document.hidden)) {
         show('Новое сообщение', '/chats?id=' + state.incomingChat, 'chat');
       }
@@ -58,6 +60,7 @@ export function useCampusRealtime(accountId: Ref<number | undefined>, alerts: Re
           const roomOpen = query && route.path === '/chats' && route.query.community === query.get('community')
             && (route.query.city || '') === (query.get('city') || '') && !document.hidden;
           if (!roomOpen) show(alert.title, alert.path, 'alert');
+          if (/^\/(projects|events|ideas)\//.test(alert.path)) void refreshNuxtData('campus-following-feed');
           if (alert.path === '/events' || alert.path === '/settings') void refreshNuxtData('campus-account');
           if (alert.path === '/friends') void refreshNuxtData(['campus-home', 'campus-friends', 'friends-directory']);
         }
@@ -103,10 +106,14 @@ export function useCampusRealtime(accountId: Ref<number | undefined>, alerts: Re
   onMounted(() => {
     unwatch = watch(accountId, start, { immediate: true });
     document.addEventListener('visibilitychange', visible);
+    window.addEventListener('pointerdown', enableNotificationAudio, { passive: true });
+    window.addEventListener('keydown', enableNotificationAudio);
   });
   onBeforeUnmount(() => {
     unwatch?.();
     document.removeEventListener('visibilitychange', visible);
+    window.removeEventListener('pointerdown', enableNotificationAudio);
+    window.removeEventListener('keydown', enableNotificationAudio);
     stop();
   });
   return { chatUnread, toast, dismiss };

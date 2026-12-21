@@ -9,8 +9,8 @@ export function campusLiveState(accountId: number) {
       AND ${campusAlertPaths}
   `).get({ id: accountId })!;
   const chats = db.prepare(`
-    SELECT coalesce(max(m.id),0) AS latest, count(DISTINCT c.id) AS total,
-      coalesce(sum(CASE WHEN m.author_id <> :id AND m.id >
+    SELECT coalesce(max(m.id),0) AS latest, count(DISTINCT c.id) AS total, coalesce(sum(m.revision),0) AS revision,
+      coalesce(sum(CASE WHEN m.deleted = 0 AND m.author_id <> :id AND m.id >
         CASE WHEN c.user_a = :id THEN c.read_a ELSE c.read_b END THEN 1 ELSE 0 END),0) AS unread
     FROM direct_chats c LEFT JOIN chat_messages m ON c.id = m.chat_id
     WHERE c.user_a = :id OR c.user_b = :id
@@ -21,16 +21,16 @@ export function campusLiveState(accountId: number) {
   const incoming = db.prepare(`
     SELECT m.id, c.id AS chatId FROM chat_messages m JOIN direct_chats c ON c.id=m.chat_id
     LEFT JOIN direct_chat_preferences p ON p.chat_id=c.id AND p.account_id=:id
-    WHERE :id IN (c.user_a,c.user_b) AND m.author_id<>:id AND coalesce(p.muted,0)=0
+    WHERE :id IN (c.user_a,c.user_b) AND m.deleted=0 AND m.author_id<>:id AND coalesce(p.muted,0)=0
       AND m.id>CASE WHEN c.user_a=:id THEN c.read_a ELSE c.read_b END ORDER BY m.id DESC LIMIT 1
   `).get({ id: accountId });
   const latestReceived = db.prepare(`
     SELECT max(m.id) AS id FROM chat_messages m JOIN direct_chats c ON c.id=m.chat_id
-    WHERE :id IN (c.user_a,c.user_b) AND m.author_id<>:id
+    WHERE :id IN (c.user_a,c.user_b) AND m.author_id<>:id AND m.deleted=0
   `).get({ id: accountId });
   const community = db.prepare(`
-    SELECT coalesce(max(m.id),0) AS latest, count(m.id) AS total,
-      coalesce(sum(CASE WHEN m.id>j.read_id AND m.author_id<>:id AND a.blocked=0 THEN 1 ELSE 0 END),0) AS unread
+    SELECT coalesce(max(m.id),0) AS latest, count(m.id) AS total, coalesce(sum(m.revision),0) AS revision,
+      coalesce(sum(CASE WHEN m.deleted=0 AND m.id>j.read_id AND m.author_id<>:id AND a.blocked=0 THEN 1 ELSE 0 END),0) AS unread
     FROM community_members j
     JOIN discussion_categories c ON c.slug=j.slug AND c.enabled=1
     LEFT JOIN community_messages m ON m.slug=j.slug AND m.city=j.city

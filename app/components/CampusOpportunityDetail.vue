@@ -66,6 +66,8 @@ useHead({ title: computed(() => (item.value?.title ?? campusLabels[props.catalog
     <p v-if="status === 'pending'" class="v4-panel v4-skeleton">Загружаем данные…</p>
     <div v-else-if="error || !item" class="v4-panel"><h1 class="v4-title">Страница недоступна</h1><p>Запись могла быть убрана из каталога.</p></div>
     <template v-else>
+      <div :class="['opportunity-layout', { 'with-discussion': catalog === 'projects' || catalog === 'events' }]">
+      <div class="v4-stack opportunity-main">
       <header :class="[item.photo ? 'v4-panel v4-hero' : 'v4-panel', { 'idea-header': catalog === 'initiatives' }]">
         <img v-if="item.photo" :src="item.photo" alt="" decoding="async">
         <div class="v4-stack">
@@ -87,8 +89,8 @@ useHead({ title: computed(() => (item.value?.title ?? campusLabels[props.catalog
           <div v-if="item.tags.length" class="v4-inline"><span v-for="tag in item.tags" :key="tag" class="v4-badge">{{ tag }}</span></div>
           <p v-if="item.response"><strong>Ответ администрации</strong><br>{{ item.response }}</p>
           <div v-if="item.history?.length" class="idea-history v4-stack"><h2>История рассмотрения</h2><p v-for="record in item.history" :key="record.createdAt + record.status">{{ campusDate(record.createdAt) }} · {{ record.status }}</p></div>
-          <template v-if="catalog === 'projects' && canManage && applicants.some(entry => entry.status === 'accepted')">
-            <h2>Команда</h2><div class="v4-inline"><NuxtLink v-for="member in applicants.filter(entry => entry.status === 'accepted')" :key="member.accountId" :to="'/profile/'+member.accountId" class="v4-badge">{{member.name}}</NuxtLink></div>
+          <template v-if="catalog === 'projects' && item.members?.length">
+            <h2>Команда</h2><div class="v4-inline"><NuxtLink v-for="member in item.members" :key="member.id" :to="'/profile/'+member.id" class="v4-badge">{{member.name}}</NuxtLink></div>
           </template>
         </section>
         <aside class="v4-panel v4-stack">
@@ -116,7 +118,6 @@ useHead({ title: computed(() => (item.value?.title ?? campusLabels[props.catalog
       </div>
       <CampusOpportunityForm v-if="editing" :catalog="catalog" :initial="item" @cancel="editing = false" @saved="editing = false; refresh()" />
       <IdeaDiscussion v-if="catalog === 'initiatives' && !item.demo" :idea-id="id" />
-      <CampusProjectComments v-if="catalog === 'projects'" :id="id" :owner="item.owner" />
       <section v-if="applicationCatalog && canManage" class="v4-panel v4-stack">
         <h2>Заявки</h2>
         <p v-if="decisionError" class="v4-error" role="alert">{{ decisionError }}</p>
@@ -130,11 +131,22 @@ useHead({ title: computed(() => (item.value?.title ?? campusLabels[props.catalog
           </div>
         </article>
       </section>
+      </div>
+      <CampusProjectComments v-if="catalog === 'projects' || catalog === 'events'" :key="catalog + id" :catalog="catalog" :id="id" :owner="item.owner" />
+      </div>
     </template>
   </div>
 </template>
 
 <style scoped>
+.opportunity-layout { display:grid; gap:20px; min-width:0; }
+.opportunity-main { min-width:0; }
+@media (min-width:1001px) {
+  .with-discussion { grid-template-columns:minmax(0, 1fr) minmax(285px, 31%); align-items:start; }
+}
+@media (min-width:841px) and (max-width:1330px) {
+  .with-discussion .v4-columns { grid-template-columns:minmax(0,1fr); }
+}
 .idea-header {
   padding: clamp(20px, 3vw, 36px);
   background: linear-gradient(115deg, #fff 60%, #f5eafa);

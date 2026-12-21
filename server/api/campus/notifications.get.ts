@@ -2,7 +2,10 @@ import { campusAlertPaths, opportunityDb } from '../../utils/opportunity-store';
 export default defineEventHandler(event => {
   const account = currentAccount(event);
   if (!account) return [];
-  return opportunityDb().prepare(`SELECT id,title,path,created_at AS createdAt,read_at AS readAt FROM campus_notifications WHERE account_id = ? AND ${campusAlertPaths} ORDER BY id DESC LIMIT 100`)
+  return opportunityDb().prepare(`SELECT n.id,n.title,n.path,n.created_at AS createdAt,n.read_at AS readAt,
+    a.name AS actorName, json_extract(a.profile, '$.avatar') AS actorAvatar
+    FROM campus_notifications n LEFT JOIN accounts a ON a.id=n.actor_id AND a.blocked=0
+    WHERE n.account_id = ? AND ${campusAlertPaths} ORDER BY n.id DESC LIMIT 100`)
     .all(account.id)
     .map(item => {
       const path = String(item.path);

@@ -1,3 +1,4 @@
+import { notifyFollowers } from '../../../utils/campus-follows';
 import { notifyOpportunity, opportunityDb } from '../../../utils/opportunity-store';
 
 export default defineEventHandler(async event => {
@@ -28,6 +29,7 @@ export default defineEventHandler(async event => {
     if (Number(record.owner) !== account.id) {
       notifyOpportunity(Number(record.owner), 'Решение по идее «' + data.title + '»', 'initiatives', id);
     }
+    if (status === 'Опубликована') notifyFollowers(Number(record.owner), 'initiatives', id, String(data.title));
     recordCampusModeration(account.id, status === 'Опубликована' ? 'idea_publish' : 'idea_reject', 'idea', id, response || String(data.title));
     db.exec('COMMIT');
     return { status };

@@ -8,6 +8,11 @@ const city=useState<string>('selected-campus',()=>account.value?.city||'');
 const emptyHome = (): CampusHome => ({totals:{events:0,teams:0},events:[],ranking:[],people:[],teams:[],discussions:[],communities:[],news:[],activity:[]});
 const {data:response,status,error,refresh}=await useFetch<CampusHome>('/api/campus/home',{query:{city},key:'campus-home',default:emptyHome});
 const data = computed(() => response.value ?? emptyHome());
+const feedTab = ref<'recommended' | 'following'>('recommended');
+const { data: following, execute: loadFollowing, status: followingStatus, error: followingError } =
+  await useFetch<{ people: { id: number; name: string; avatar?: string }[]; items: { id: string; title: string; author?: string; catalog: 'projects' | 'events' | 'initiatives'; createdAt?: string; path: string }[] }>
+  ('/api/campus/follows', { key: 'campus-following-feed', immediate: false });
+watch(feedTab, tab => { if (tab === 'following' && account.value) void loadFollowing(); });
 const friends=computed(()=>data.value.people.filter(p=>p.state==='friend'));
 const recommendations=computed(()=>data.value.people.filter(p=>p.state==='none').sort((a,b)=>(b.matchScore||0)-(a.matchScore||0)).slice(0,3));
 const upcoming=computed(()=>data.value.events.slice(0,3));
@@ -32,6 +37,30 @@ useHead({title:'Главная · IThub Socialnet'});
 <template>
  <div class="v5-home v6-home">
   <header class="v5-welcome"><div><p class="v4-muted">{{today}} · {{city||'Все кампусы'}}</p><h1>{{account?'Привет, '+account.name.split(' ')[0]+'!':'Твой кампус, твои возможности.'}}</h1></div><NuxtLink to="/events?view=calendar" class="v4-button"><SvgIcon icon="icon-calendar"/> Календарь</NuxtLink></header>
+  <nav class="v4-inline feed-switch" aria-label="Лента">
+    <button class="v4-button" type="button" :aria-pressed="feedTab === 'recommended'" @click="feedTab = 'recommended'">Для вас</button>
+    <button class="v4-button" type="button" :aria-pressed="feedTab === 'following'" @click="feedTab = 'following'">Подписки</button>
+  </nav>
+  <section v-if="feedTab === 'following'" class="v4-panel v4-stack following-feed">
+    <h2>Публикации подписок</h2>
+    <NuxtLink v-if="!account" class="v4-link" to="/auth">Войти, чтобы смотреть подписки</NuxtLink>
+    <p v-else-if="followingStatus === 'pending'">Загружаем публикации…</p>
+    <div v-else-if="followingError"><p>Лента пока недоступна.</p><button class="v4-button" @click="loadFollowing()">Повторить</button></div>
+    <template v-else-if="!following?.people.length">
+      <p class="v4-muted">Подпишись на авторов, чьи проекты, идеи и мероприятия хочешь видеть здесь.</p>
+      <NuxtLink to="/friends" class="v4-link">Найти людей</NuxtLink>
+    </template>
+    <template v-else>
+      <div class="v4-inline"><NuxtLink v-for="person in following.people" :key="person.id" :to="'/profile/' + person.id" class="v4-button">{{ person.name }}</NuxtLink></div>
+      <p v-if="!following.items.length" class="v4-muted">У авторов пока нет публикаций.</p>
+      <NuxtLink v-for="item in following.items" :key="item.catalog + item.id" :to="item.path" class="following-post">
+        <span class="v4-muted">{{ campusLabels[item.catalog] }} · {{item.author}} · {{entryDate(item.createdAt)}}</span>
+        <strong>{{ item.title }}</strong>
+        <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" />
+      </NuxtLink>
+    </template>
+  </section>
+  <template v-else>
   <p v-if="error" class="v4-panel v4-error" role="alert">Не удалось загрузить кампус. <button class="v4-button" @click="refresh()">Повторить</button></p><p v-if="message" class="v4-error" role="status">{{message}}</p>
   <section class="v6-intro"><div class="v11-intro-copy" data-campus-light><p class="v6-intro-campus"><span class="v6-live-dot"></span>{{city||'IThub Socialnet'}}</p><h2>Здесь начинается<br>твоя история в IT.</h2><p>IThub — колледж информационных технологий и цифрового дизайна. Находи события, друзей и команды для совместных проектов.</p><a href="https://ithub.ru/obrazovanie/" target="_blank" rel="noopener noreferrer">О колледже <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></a></div><div class="v6-intro-photo"><img src="/images/campus-v4/3184325.jpg" alt="Совместная работа над проектом"><small>Тематическая иллюстрация · Pexels</small></div><div class="v6-intro-stats"><NuxtLink to="/events"><strong>{{data.totals.events}}</strong><span>Ближайшие события</span></NuxtLink><NuxtLink to="/projects?tab=open"><strong>{{data.totals.teams}}</strong><span>Открытый набор</span></NuxtLink><NuxtLink to="/friends"><strong>{{friends.length}}</strong><span>Твои друзья</span></NuxtLink></div></section>
   <div class="v6-life-grid">
@@ -70,5 +99,13 @@ useHead({title:'Главная · IThub Socialnet'});
     <div v-if="data.news.length" class="v6-news-grid"><article v-for="entry in data.news" :key="entry.catalog+entry.item.id"><small>{{campusLabels[entry.catalog]}} · {{entryDate(entry.item.createdAt)}}</small><h3><NuxtLink v-if="entry.catalog!=='announcements'" :to="campusPath(entry.catalog,entry.item.id)">{{entry.item.title}} <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink><span v-else>{{entry.item.title}}</span></h3><p>{{entry.item.description}}</p></article></div>
     <div v-else class="v6-news-empty"><img src="/images/campus-v4/3184432.jpg" alt="" loading="lazy"><div><h3>Всё начинается с первого шага</h3><p>Создай проект или предложи идею — новые записи будут появляться здесь.</p><NuxtLink to="/ideas" class="v4-link">Идеи студентов <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink></div></div>
   </section>
+  </template>
  </div>
 </template>
+
+<style scoped>
+.feed-switch { align-self: start; }
+.following-post { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 12px; padding-block:14px; border-top:1px solid var(--v4-line); overflow-wrap:anywhere; }
+.following-post > span { grid-column:1/-1; }
+.following-post > strong { font-size:17px; }
+</style>
