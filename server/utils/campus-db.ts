@@ -203,6 +203,20 @@ export function campusDb() {
   if (!commentColumns.some(column => column.name === 'deleted')) {
     db.exec('ALTER TABLE idea_comments ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0');
   }
+  // Populate an empty registration directory once. Administrators can remove
+  // this explicitly labelled example without it reappearing on the next boot.
+  if (process.env.ITHUB_PUBLIC_DEMO !== '1' && !(import.meta.dev && process.env.ITHUB_DEMO === '1')) {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS campus_data_migrations (name TEXT PRIMARY KEY);
+      BEGIN IMMEDIATE;
+      INSERT INTO study_groups (city, college, name)
+        SELECT 'Демо-город', 'Демо ITHub', 'Демо-группа'
+        WHERE NOT EXISTS (SELECT 1 FROM campus_data_migrations WHERE name = 'empty-directory-demo-v1')
+          AND NOT EXISTS (SELECT 1 FROM study_groups);
+      INSERT OR IGNORE INTO campus_data_migrations (name) VALUES ('empty-directory-demo-v1');
+      COMMIT;
+    `);
+  }
   if (import.meta.dev && process.env.ITHUB_DEMO === '1') {
     if (!process.env.ITHUB_DB_PATH || !process.env.ITHUB_DEMO_PASSWORD || process.env.ITHUB_DEMO_PASSWORD.length < 12) {
       throw new Error('Demo requires an isolated database path and a password of at least 12 characters');
