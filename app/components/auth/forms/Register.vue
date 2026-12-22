@@ -94,7 +94,8 @@ async function submit() {
       <button class="v4-button primary">Продолжить</button>
     </form>
     <form v-if="step === 4" class="v4-form" @submit.prevent="step = 5">
-      <h2>Фотография профиля</h2>
+      <CampusAvatarPicker v-model="form.avatar" />
+      <h2>Или загрузи свою фотографию</h2>
       <p class="v4-muted">Загрузи фотографию или добавь её позже в настройках.</p>
       <img v-if="photo" :src="photo" alt="Предпросмотр фотографии профиля" class="registration-photo">
       <label>Выбрать фотографию<input type="file" accept="image/jpeg,image/png,image/webp" @change="choosePhoto"></label>
