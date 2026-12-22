@@ -3,7 +3,7 @@ const visibleShare = 0.35;
 const slides = [
   {
     label: 'Студенческая жизнь',
-    title: 'Как начинается учебный год в ITHub',
+    title: 'Как начинается учебный год в IThub',
     description: 'Квест для первокурсников, студенческие баттлы и вечеринка вместо линейки.',
     image: 'https://ithub.ru/wp-content/uploads/2026/09/p1010038-549.png',
     source: 'https://ithub.ru/1-sentyabrya-kotoroe-vy-eshhyo-ne-videli-ili-kak-nachinaetsya-uchebnyj-god-v-ithub/',
@@ -92,7 +92,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section ref="carousel" class="stories" aria-label="Истории ITHub"
+  <section ref="carousel" class="stories" aria-label="Истории IThub"
     @mouseenter="hovered = true" @mouseleave="hovered = false" @focusin="focused = true" @focusout="updateFocus"
     @keydown.left.prevent="move(-1)" @keydown.right.prevent="move(1)">
     <div class="story" :aria-live="canRotate ? 'off' : 'polite'">
@@ -111,7 +111,7 @@ onBeforeUnmount(() => {
         <p class="story-label">{{ slide.label }}</p>
         <h2>{{ slide.title }}</h2>
         <p>{{ slide.description }}</p>
-        <a class="story-source" :href="slide.source" referrerpolicy="no-referrer">Читать на сайте ITHub</a>
+        <a class="story-source" :href="slide.source" referrerpolicy="no-referrer">Читать на сайте IThub</a>
       </div>
     </div>
     <div class="story-controls">
@@ -134,7 +134,7 @@ onBeforeUnmount(() => {
         <header><h2 id="preview-title">{{ slide.title }}</h2><button type="button" aria-label="Закрыть фото" autofocus @click="preview?.close()">×</button></header>
         <img v-if="loadedPhoto === slide.image" :src="loadedPhoto" alt="" referrerpolicy="no-referrer">
         <p v-else role="status">Загружаем фото…</p>
-        <figcaption><a :href="slide.source" referrerpolicy="no-referrer">Фото ITHub</a></figcaption>
+        <figcaption><a :href="slide.source" referrerpolicy="no-referrer">Фото IThub</a></figcaption>
       </figure>
     </dialog>
   </section>

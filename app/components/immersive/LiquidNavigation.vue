@@ -61,12 +61,12 @@ onBeforeUnmount(()=>{mounted=false;cancelAnimationFrame(frame);reduced?.removeEv
 @media(max-width:840px) {
   .v4-mobile-nav.imm-liquid-nav { display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:fixed;inset:auto 0 0;z-index:20;height:calc(82px + env(safe-area-inset-bottom));padding:0 0 env(safe-area-inset-bottom);background:transparent;border:none;gap:0;align-items:end;isolation:isolate;color:#e9ddf3; }
   .imm-liquid-shape { position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible;filter:drop-shadow(0 -5px 16px #0e06133a);pointer-events:none; }
-  .imm-liquid-nav :is(a,button).imm-liquid-tab { position:relative;display:grid;grid-template-rows:35px 20px;align-items:center;justify-items:center;min-height:60px;height:60px;margin:0;padding:0 2px 3px;border:0;border-radius:0;background:transparent;color:#c5b5d1;font:inherit;cursor:pointer;min-width:0; }
+  .imm-liquid-nav :is(a,button).imm-liquid-tab { position:relative;display:grid;grid-template-rows:35px 20px;align-items:center;justify-items:center;min-height:60px;height:60px;margin:0;padding:0 3px 6px;border:0;border-radius:0;background:transparent;color:#c5b5d1;font:inherit;cursor:pointer;min-width:0; }
   .imm-liquid-icon { width:39px;height:39px;display:grid;place-items:center;position:relative;border-radius:50%;transition:transform .48s cubic-bezier(.22,1.58,.42,1),background .25s,color .25s; }
   .imm-liquid-icon svg { width:22px;height:22px; }
   .imm-liquid-nav .imm-liquid-tab:is([aria-current],.is-section) { background:none;color:#f0d7ff; }
   .imm-liquid-tab:is([aria-current],.is-section) .imm-liquid-icon { transform:translateY(-21px);background:#d7adff;color:#241133;box-shadow:0 5px 18px #9d54df60; }
-  .imm-liquid-label { font-size:9px;font-weight:700;white-space:nowrap;line-height:1; }
+  .imm-liquid-label { font-size:10px;font-weight:700;white-space:nowrap;line-height:1.15; }
   .imm-mobile-unread { position:absolute;right:-4px;top:-3px;background:#a800e8;color:white;border-radius:20px;min-width:16px;padding:2px 3px;font-size:9px; }
   .imm-liquid-menu { position:absolute;right:9px;bottom:calc(88px + env(safe-area-inset-bottom));width:min(270px,calc(100vw - 18px));padding:9px;background:#211929;border:1px solid #6c4a83;border-radius:24px;box-shadow:0 18px 44px #10071980; }
   .imm-liquid-menu a { display:flex;gap:10px;justify-content:flex-start;align-items:center;color:#e9dbf2;background:transparent;margin:0;padding:12px;border-radius:12px;min-height:44px; }

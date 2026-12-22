@@ -35,7 +35,10 @@
 .imm-greeting-avatar { width:34px;height:34px;border-radius:50%;overflow:hidden;background:#5d2476;display:grid;place-items:center; }
 .imm-greeting-avatar .v9-avatar-art,.imm-avatar .v9-avatar-art,.imm-msg-avatar .v9-avatar-art,.imm-follow-people .v9-avatar-art { width:100%;height:100%; }
 .imm-hero h1 { font-size:clamp(47px,5.75vw,94px); line-height:1.10; font-weight:800; letter-spacing:-.036em; word-spacing:.045em; }
-.imm-hero h1 > span { display:block;font-size:.81em;line-height:1.15;letter-spacing:-.031em;color:#ede2f3; }
+.imm-hero-title { width:max-content;max-width:100%; }
+.imm-hero h1 .imm-title-line { display:block;overflow:hidden;padding:.04em 0; }
+.imm-title-line > span { display:block; }
+.imm-hero h1 .imm-title-final {font-size:.81em;line-height:1.15;letter-spacing:-.031em;color:#ede2f3;}
 .imm-hero-copy p { margin:25px 0 25px;font-size:16px;line-height:1.6;max-width:440px; }
 .imm-actions { display:flex;gap:10px;flex-wrap:wrap; }
 .imm-cta { min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:10px;border:1px solid #ffffff2a;color:#f5eef9;background:#ffffff0b;border-radius:100px;padding: 10px 19px;font-size:13px;font-weight:750;line-height:1.25;transition:background .22s,border-color .22s,transform .28s var(--imm-ease);white-space:normal; }
@@ -191,7 +194,7 @@
 .imm-hero,.imm-hero-copy,.imm-hero-visual,.imm-section,.imm-stats {overflow:visible;}
 .imm-hero-title {overflow-wrap:normal;word-break:normal;}
 .imm-hero-copy {padding-block:12px;}
-.imm-hero h1 > span {margin-top:.065em;}
+.imm-hero h1 .imm-title-final {margin-top:.045em;}
 .imm-decor-hidden {opacity:0!important;}
 .imm-dust.imm-decor-hidden {visibility:hidden;}
 @media(max-width:840px) {
@@ -252,4 +255,23 @@
 @media(prefers-reduced-motion:reduce){
   .immersive-shell .imm-atmosphere *{animation:none!important;translate:none!important;}
   .immersive-shell .imm-cursor-glow {display:none;}
+}
+
+/* Mobile keeps the photo in the opening viewport and leaves room for liquid navigation. */
+@media(max-width:840px){
+  .imm-hero{padding:18px 0 25px;gap:0;align-items:start;}
+  .imm-hero h1{font-size:clamp(36px,10.2vw,72px);line-height:1.06;}
+  .imm-greeting{margin-bottom:12px;}
+  .imm-hero-copy p{margin:12px 0 15px;}
+  .imm-hero-visual{width:min(100%,390px,44svh);margin:10px auto 0;aspect-ratio:1.13;}
+}
+@media(max-width:365px){.imm-hero h1{font-size:36px;}}
+
+/* Soft photo edges without a hard dark rim. */
+.imm-hero .imm-hero-photo {
+  border:0;
+  box-shadow:0 12px 40px #12081c38;
+}
+.imm-hero .photo-small {
+  box-shadow:0 8px 26px #12081c30;
 }

@@ -4,7 +4,7 @@ import type { CampusOpportunity } from '#shared/opportunities';
 import { campusPath } from '#shared/opportunities';
 const props = defineProps<{ events: CampusOpportunity[]; pending?: boolean; failed?: boolean }>();
 const fallback = [
-  { title: 'Учись создавать новое', description: 'Программирование и цифровой дизайн — направления профессионального образования ITHub.', image: '1181244', url: 'https://ithub.ru/obrazovanie/' },
+  { title: 'Учись создавать новое', description: 'Программирование и цифровой дизайн — направления профессионального образования IThub.', image: '1181244', url: 'https://ithub.ru/obrazovanie/' },
   { title: 'От идеи к продукту', description: 'Создай свой проект и найди единомышленников в кампусе.', image: '3184432', url: '/projects' },
   { title: 'Вместе интереснее', description: 'Знакомься со студентами и объединяйся в команды.', image: '3184292', url: '/friends' },
   { title: 'Практика каждый день', description: 'Развивай навыки и участвуй в жизни своего колледжа.', image: '5474300', url: '/events' },
@@ -54,7 +54,7 @@ function swipe(event:TouchEvent){const distance=(event.changedTouches[0]?.client
    <div class="v5-slide-shade"></div>
    <div class="v5-slide-top"><span>{{ current.category }}</span><span>{{ String(index+1).padStart(2,'0') }} / {{ String(slides.length).padStart(2,'0') }}</span></div>
    <div class="v5-slide-copy"><p v-if="pending">Загружаем афишу…</p><p v-else-if="failed">Афиша временно недоступна</p><Transition name="v5-copy" mode="out-in"><div :key="current.title"><p v-if="current.meta" class="v5-slide-meta">{{ current.meta }}</p><h2>{{ current.title }}</h2><p class="v5-slide-description">{{ current.description }}</p><NuxtLink :to="current.url" class="v5-slide-action">{{ events.length ? 'О мероприятии' : 'Подробнее' }} <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink></div></Transition></div>
-   <div class="v5-slide-bottom"><span v-if="!current.illustration">ITHub · афиша</span><div v-if="slides.length>1" class="v5-slide-controls"><button aria-label="Предыдущий слайд" @click="move(-1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></button><button aria-label="Следующий слайд" @click="move(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6 6 6-6 6"/></svg></button></div></div>
+   <div class="v5-slide-bottom"><span v-if="!current.illustration">IThub · афиша</span><div v-if="slides.length>1" class="v5-slide-controls"><button aria-label="Предыдущий слайд" @click="move(-1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></button><button aria-label="Следующий слайд" @click="move(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6 6 6-6 6"/></svg></button></div></div>
    <div class="v5-progress"><span :style="{width:progress+'%'}"></span></div>
  </section>
 </template>

@@ -21,7 +21,7 @@ const photo = computed(() => photos[props.scene]);
       <img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"
         @error="($event.target as HTMLImageElement).hidden = true">
     </picture>
-    <figcaption><a :href="photo.source" referrerpolicy="no-referrer">Фото ITHub</a></figcaption>
+    <figcaption><a :href="photo.source" referrerpolicy="no-referrer">Фото IThub</a></figcaption>
   </figure>
 </template>
 

@@ -47,7 +47,7 @@ useHead({title:'Главная · IThub Socialnet'});
       <section class="imm-hero">
         <div class="imm-hero-copy">
           <div class="imm-greeting"><span class="imm-greeting-avatar" v-if="account"><CampusAvatar :name="account.name" :avatar="account.avatar"/></span>{{account?'Привет, '+account.name.split(' ')[0]+'!':'Добро пожаловать в IThub!'}}</div>
-          <h1 class="imm-hero-title">Твой мир.<br>Твои <em>люди.</em><br><span>Твоё будущее.</span></h1>
+          <h1 class="imm-hero-title"><span class="imm-title-line"><span>Твой мир.</span></span><span class="imm-title-line"><span>Твои <em>люди.</em></span></span><span class="imm-title-line imm-title-final"><span>Твоё будущее.</span></span></h1>
           <p>Знакомься, создавай проекты и находи единомышленников в своём кампусе.</p>
           <div class="imm-actions"><NuxtLink class="imm-cta imm-cta-primary" to="/friends">Найти своих <SvgIcon icon="icon-users"/></NuxtLink><NuxtLink class="imm-cta" to="/projects">Исследовать проекты</NuxtLink></div>
         </div>

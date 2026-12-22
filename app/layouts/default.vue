@@ -110,15 +110,18 @@ const section = computed(() => route.path.startsWith('/profile/') || route.path.
     grid-template-columns: 220px minmax(0, 1fr);
     transition: grid-template-columns .29s cubic-bezier(.22,.75,.22,1);
   }
-  .v4-shell.sidebar-collapsed { grid-template-columns: 78px minmax(0, 1fr); }
+  .v4-shell.sidebar-collapsed { grid-template-columns: 90px minmax(0, 1fr); }
   .campus-rail {
-    top: 10px;
+    top: 12px;
     z-index: 6;
     height: auto;
-    max-height: calc(100dvh - 20px);
-    margin: 10px 0 10px 10px;
-    padding: 7px;
-    gap: 7px;
+    max-height: calc(100dvh - 24px);
+    margin: 12px 0 12px 12px;
+    padding: 12px;
+    gap: 12px;
+    --rail-row: 46px;
+    --rail-gap: 8px;
+    --rail-inset: 3px;
     overflow: hidden;
     border-radius: 32px;
     border: 1px solid #fff9;
@@ -127,10 +130,10 @@ const section = computed(() => route.path.startsWith('/profile/') || route.path.
     border-color: #493253;
     box-shadow: inset 0 1px 0 #ffffff0f, 0 13px 25px -14px #11091b80;
   }
-  .campus-rail nav { position:relative;grid-auto-rows:42px;grid-template-columns:minmax(0,1fr);width:100%;min-width:0;min-height: 0; overflow-x:hidden;overflow-y: auto; scrollbar-width: none; gap: 3px; }
+  .campus-rail nav { position:relative;grid-auto-rows:var(--rail-row);grid-template-columns:minmax(0,1fr);width:100%;min-width:0;min-height: 0; overflow-x:hidden;overflow-y: auto; scrollbar-width: none; gap: var(--rail-gap); }
   .campus-rail nav .rail-control, .campus-rail .rail-control {
     display: flex; align-items: center; justify-content: flex-start;
-    width: 100%; min-width:0; overflow:hidden; gap: 9px; min-height: 42px; padding: 1px 0 1px 5px;
+    width: 100%; min-width:0; overflow:hidden; gap: 12px; min-height: var(--rail-row); padding: 0 0 0 var(--rail-inset);
     border: 0; border-radius: 22px; background: transparent; color: inherit;
     text-align: start; white-space: nowrap; cursor: pointer;
   }
@@ -138,11 +141,11 @@ const section = computed(() => route.path.startsWith('/profile/') || route.path.
     background: transparent;
     color: inherit;
   }
-  .rail-active-indicator { position:absolute;top:0;left:5px;width:42px;height:40px;border-radius:50%;background:#d6adff;transform:translateY(calc(var(--active-rail) * 45px + 1px));transition:transform .42s cubic-bezier(.2,1.35,.35,1),opacity .2s;pointer-events:none; }
+  .rail-active-indicator { position:absolute;top:0;left:var(--rail-inset);width:var(--rail-row);height:var(--rail-row);border-radius:50%;background:#d6adff;transform:translateY(calc(var(--active-rail) * (var(--rail-row) + var(--rail-gap))));transition:transform .42s cubic-bezier(.2,1.35,.35,1),opacity .2s;pointer-events:none; }
   .rail-active-hidden{opacity:0;}
   .rail-control{position:relative;}
-  .rail-icon { position:relative; flex:none; width: 42px; height: 40px; display:grid; place-items:center; border-radius: 50%; transition: background .16s, color .16s; }
-  .rail-icon svg { width:20px; height:20px; }
+  .rail-icon { position:relative; flex:none; width: var(--rail-row); height: var(--rail-row); display:grid; place-items:center; border-radius: 50%; transition: background .16s, color .16s; }
+  .rail-icon svg { width:22px; height:22px; }
   .rail-logo { background: transparent; }
   .rail-logo img { width: 100%; height: 100%; }
   .campus-rail .rail-control:is(:hover, :focus-visible) .rail-icon { background:#ffffff16; color:#f0d5ff; }
@@ -152,7 +155,7 @@ const section = computed(() => route.path.startsWith('/profile/') || route.path.
   .sidebar-collapsed .rail-control .rail-label, .sidebar-collapsed .rail-brand strong { display:block; opacity:0; transform:translateX(-5px); transition-delay:0ms; }
   .sidebar-collapsed .campus-rail nav .rail-control span.rail-icon { display:grid; }
   .sidebar-collapsed .campus-rail nav .rail-control { justify-content:flex-start; }
-  .rail-campus { border-top: 1px solid #ffffff14 !important; }
+  .rail-campus { margin-top:auto; border-top: 1px solid #ffffff14 !important; }
 }
 .campus-rail-tooltip {
   z-index: 70; position:fixed; translate: 0 -50%; pointer-events:none; padding: 8px 11px;
