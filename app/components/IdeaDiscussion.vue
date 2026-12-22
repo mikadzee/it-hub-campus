@@ -115,14 +115,14 @@ onBeforeUnmount(() => clearInterval(timer));
 <style scoped lang="less">
 .idea-discussion {
   padding: clamp(12px, 3vw, 22px); border: 1px solid var(--v4-line); border-radius: 18px;
-  background: #fff; display: grid; align-content: start; gap: 12px;
+  background: #1c1520; display: grid; align-content: start; gap: 12px;
 }
 .idea-discussion.is-embedded { margin-top: 12px; }
 .comment-count { margin-inline-start: 4px; color: var(--v4-muted); font-size: 13px; font-weight: 500; }
 .idea-discussion > header {
   display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px;
   & h2 { font-size: 18px; letter-spacing: -.025em; }
-  & a { color: #7c229f; font-size: 13px; font-weight: 750; }
+  & a { color: #d6aae6; font-size: 13px; font-weight: 750; }
 }
 .discussion-signin { justify-self: start; font-size: 13px; }
 .discussion-empty { color: var(--v4-muted); font-size: 13px; }
@@ -132,7 +132,7 @@ onBeforeUnmount(() => clearInterval(timer));
   display: grid; grid-template-columns: 31px minmax(0, 1fr); gap: 10px; padding-block: 11px; overflow-wrap: anywhere;
   & + article { border-top: 1px solid var(--v4-line); }
 }
-.discussion-avatar { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 10px; background: #efe5f8; color: #572477; overflow: hidden; font-size: 13px; font-weight: 800; }
+.discussion-avatar { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 10px; background: #20152b; color: #d1b3e5; overflow: hidden; font-size: 13px; font-weight: 800; }
 .comment-content header {
   display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline;
   & strong { font-size: 13px; }
@@ -140,15 +140,15 @@ onBeforeUnmount(() => clearInterval(timer));
 }
 .comment-content p { margin-top: 5px; max-width: 76ch; font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
 .discussion-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 3px; }
-.discussion-actions button, .reply-context button { color: #7c229f; min-height: 36px; font-size: 12px; font-weight: 750; }
+.discussion-actions button, .reply-context button { color: #d6aae6; min-height: 36px; font-size: 12px; font-weight: 750; }
 .discussion-actions button:hover, .reply-context button:hover { text-decoration: underline; }
-.reply-context { border-inline-start: 2px solid #becbad; padding: 3px 7px; color: var(--v4-muted); font-size: 12px; }
+.reply-context { border-inline-start: 2px solid #526439; padding: 3px 7px; color: var(--v4-muted); font-size: 12px; }
 .idea-discussion form {
-  display: flex; gap: 6px; align-items: end; padding: 5px; border: 1px solid var(--v4-line); border-radius: 25px; background: #fff;
-  &:focus-within { border-color: #bf89d6; box-shadow: 0 0 0 3px #bf89d622; }
+  display: flex; gap: 6px; align-items: end; padding: 5px; border: 1px solid var(--v4-line); border-radius: 25px; background: #1c1520;
+  &:focus-within { border-color: #5e366f; box-shadow: 0 0 0 3px #bf89d622; }
   & textarea {
     flex: 1; min-width: 0; min-height: 42px; max-height: 140px; field-sizing: content; padding: 10px 12px;
-    resize: none; font-size: 14px; color: inherit; background: #fff; border: 0; border-radius: 22px;
+    resize: none; font-size: 14px; color: inherit; background: #1c1520; border: 0; border-radius: 22px;
     &:focus-visible { outline: none; }
   }
 }

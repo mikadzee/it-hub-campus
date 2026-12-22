@@ -17,7 +17,7 @@
       />
 
       <p class="password-hint">Не менее 8 символов, включая буквы и цифры.</p>
-      <p v-if="error" class="error">{{ error }}</p>
+      <p v-if="error" class="error" role="alert">{{ error }}</p>
       <button type="submit">
         Продолжить
       </button>
@@ -41,6 +41,7 @@ interface InputField {
 
 const emit = defineEmits<{
   (e: 'data', value: AccountType): void;
+  (e: 'reaction', value: 'error'): void;
 }>();
 
 const form = reactive<AccountType>({
@@ -79,6 +80,7 @@ const inputs: InputField[] = [
 ];
 
 const error = ref("");
+watch(error, value => { if (value) emit('reaction', 'error'); });
 
 function submit() {
   error.value = "";

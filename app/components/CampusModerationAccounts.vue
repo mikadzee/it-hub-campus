@@ -99,5 +99,5 @@ async function update(entry: Entry, action: 'organizer' | 'restrict' | 'lift') {
 <style scoped>
 .moderation-account { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 14px 0; border-top: 1px solid var(--v4-line); overflow-wrap: anywhere; }
 .moderation-account p { margin-top: 5px; font-size: 13px; }
-.moderation-actions { grid-column: 1 / -1; padding: 14px; background: #f7f3fa; border-radius: 12px; }
+.moderation-actions { grid-column: 1 / -1; padding: 14px; background: #1f1427; border-radius: 12px; }
 </style>

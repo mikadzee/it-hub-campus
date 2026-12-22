@@ -57,7 +57,7 @@ watch(() => route.fullPath, () => dialog.value?.close());
   & strong, & small { display: block; }
   & small { color: var(--campus-muted); margin-top: 3px; font-size: 12px; }
 }
-.choice-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 9px; background: #e7f0e2; color: var(--campus-accent); }
+.choice-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 9px; background: #1f2b18; color: var(--campus-accent); }
 .choice-icon svg { width: 19px; height: 19px; }
 @media (max-width: 700px) {
   .create-dialog { margin: auto auto calc(10px + env(safe-area-inset-bottom)); }

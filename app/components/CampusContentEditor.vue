@@ -86,7 +86,7 @@ async function save() {
 .content-editor label { display: grid; gap: 5px; font-size: 14px; }
 .content-editor label:has(input[type="checkbox"]) { display: flex; align-items: center; }
 .content-editor .campus-row { flex-wrap: wrap; }
-.content-editor [role="alert"] { color: #922b3d; font-size: 13px; }
+.content-editor [role="alert"] { color: #e4aeb7; font-size: 13px; }
 .category-picker { display: flex; flex-wrap: wrap; gap: 6px; border: 0; padding: 0; margin: 0; }
 .category-picker legend { margin-bottom: 6px; }
 </style>

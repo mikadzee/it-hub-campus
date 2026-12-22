@@ -52,6 +52,7 @@ const selectedCampus = useState<string>('selected-campus', () => '');
 const campusCookie = useCookie<string | null>('ithub-view-campus', {path:'/',sameSite:'lax',maxAge:60*60*24*365});
 const error = ref("");
 const pending = ref(false);
+const emit = defineEmits<{ reaction: [state: 'error' | 'success'] }>();
 
 async function submit() {
   if (!form.email.trim() || !form.password) return;
@@ -63,8 +64,10 @@ async function submit() {
     const account = await $fetch<{city:string;viewCampus?:string}>('/api/account/login', { method: 'POST', body: form });
     selectedCampus.value=account.viewCampus ?? account.city;
     campusCookie.value=selectedCampus.value;
+    emit('reaction', 'success');
     await navigateTo(destination.value ?? '/', { external: true });
   } catch {
+    emit('reaction', 'error');
     error.value = "Не удалось войти. Проверьте почту и пароль или попробуйте чуть позже.";
   } finally {
     pending.value = false;

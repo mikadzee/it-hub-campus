@@ -102,13 +102,13 @@ useHead({ title: 'Панель модерации · IThub Socialnet' });
 </template>
 
 <style scoped>
-.moderation-heading { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: clamp(18px, 3vw, 32px); background: linear-gradient(110deg, #fff 54%, #f2e7fb); }
+.moderation-heading { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: clamp(18px, 3vw, 32px); background: linear-gradient(110deg, #1c1520 54%, #20132b); }
 .moderation-heading h1 { margin-bottom: 8px; font-size: clamp(27px, 4vw, 42px); letter-spacing: -.05em; }
 .moderation-heading p { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.moderation-queue-total { display: grid; justify-items: end; color: #682996; white-space: nowrap; font-size: 13px; }
+.moderation-queue-total { display: grid; justify-items: end; color: #cdade4; white-space: nowrap; font-size: 13px; }
 .moderation-queue-total strong { font-size: 36px; line-height: 1; }
 .moderation-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 14px 0; border-top: 1px solid var(--v4-line); overflow-wrap: anywhere; }
 .moderation-entry-info { display: grid; gap: 5px; }
-.moderation-form { grid-column: 1 / -1; padding: 14px; background: #f7f3fa; border-radius: 12px; }
+.moderation-form { grid-column: 1 / -1; padding: 14px; background: #1f1427; border-radius: 12px; }
 @media (max-width: 530px) { .moderation-entry { grid-template-columns: 1fr; justify-items: start; } .moderation-entry form { width: 100%; } }
 </style>

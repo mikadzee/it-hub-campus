@@ -115,10 +115,10 @@ useHead({title:'Сообщества · IThub Socialnet'});
 .community-heading p { max-width: 46ch; color: var(--v4-muted); line-height: 1.5; }
 .community-heading .v4-badge { flex: none; }
 .community-grid { display: grid; grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr); gap: 20px; }
-.community-room { display: grid; gap: 14px; padding: clamp(16px, 3vw, 28px); background: linear-gradient(110deg, #fff 50%, #f2e7fa); }
+.community-room { display: grid; gap: 14px; padding: clamp(16px, 3vw, 28px); background: linear-gradient(110deg, #1c1520 50%, #21142b); }
 .community-room-title { display: flex; align-items: center; gap: 12px; }
 .community-room-title h1 { font-size: clamp(23px, 3vw, 36px); letter-spacing: -.04em; }
-.community-room-icon { display: grid; flex: none; place-items: center; width: 52px; height: 52px; border-radius: 14px; color: #7525a0; background: #f0e2fa; }
+.community-room-icon { display: grid; flex: none; place-items: center; width: 52px; height: 52px; border-radius: 14px; color: #d1abe6; background: #22142c; }
 .community-room-icon svg { width: 26px; height: 26px; }
 @media (max-width: 660px) {
   .community-grid { grid-template-columns: minmax(0, 1fr); gap: 15px; }

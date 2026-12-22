@@ -145,8 +145,8 @@ onBeforeUnmount(() => {
   position: relative;
   overflow: hidden;
   border-radius: 20px;
-  background: #e8eee1;
-  color: #23352a;
+  background: #232c18;
+  color: #c3e0ce;
 }
 .story {
   display: grid;
@@ -168,14 +168,14 @@ onBeforeUnmount(() => {
   padding: clamp(20px, 2.7vw, 42px);
   padding-bottom: clamp(64px, 5vw, 80px);
   & > h2 { font-size: clamp(27px, 2.85vw, 49px); line-height: 1.06; letter-spacing: -.06em; text-wrap: balance; }
-  & > p { max-width: 39ch; color: #3e5546; line-height: 1.55; }
+  & > p { max-width: 39ch; color: #bedbc8; line-height: 1.55; }
   & > .story-label { font-size: 13px; font-weight: 800; }
 }
-.story-source { min-height: 44px; display: inline-flex; align-items: center; padding: 8px 13px; border: 1px solid #aebfae; border-radius: 9px; font-size: 13px; font-weight: 800; }
-.story-source:hover { background: #f7faf4; }
+.story-source { min-height: 44px; display: inline-flex; align-items: center; padding: 8px 13px; border: 1px solid #534160; border-radius: 9px; font-size: 13px; font-weight: 800; }
+.story-source:hover { background: #1d2614; }
 .story-controls { position: absolute; inset: auto clamp(12px, 2vw, 32px) 12px auto; display: flex; align-items: center; gap: 5px; }
-.story-arrow { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid #aebfae; border-radius: 50%; }
-.story-arrow:hover { background: #f7faf4; }
+.story-arrow { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid #534160; border-radius: 50%; }
+.story-arrow:hover { background: #1d2614; }
 .story-arrow svg { width: 18px; height: 18px; }
 .story-progress { display: flex; align-items: center; }
 .story-progress button { display: grid; align-items: center; width: 28px; min-height: 38px; padding-inline: 5px; }
@@ -198,7 +198,7 @@ onBeforeUnmount(() => {
   font-weight: 750;
   & > svg { width: 17px; height: 17px; }
   &:hover { background: #315d43; }
-  &:focus-visible { outline-color: #fff; }
+  &:focus-visible { outline-color: #3d3046; }
 }
 .photo-preview {
   max-width: min(940px, calc(100vw - 32px));

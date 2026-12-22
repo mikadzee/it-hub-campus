@@ -1,4 +1,28 @@
-# Nuxt Minimal Starter
+# ITHub Campus — Socialnet
+
+## Локальный запуск
+
+Требуется Node.js 24 и npm. Открой терминал в корне проекта и выполни:
+
+```bash
+npm ci
+```
+
+При первом запуске создай файл `.env.socialnet-local` (если он уже существует, оставь его без изменений):
+
+```bash
+test -f .env.socialnet-local || printf 'ITHUB_DB_PATH=.data/socialnet-local.sqlite\n' > .env.socialnet-local
+npm run dev:local
+```
+
+Открой в браузере:
+
+- [http://127.0.0.1:3001/auth](http://127.0.0.1:3001/auth) — вход и регистрация, 3D-персонаж и выбор аватара.
+- [http://127.0.0.1:3001](http://127.0.0.1:3001) — главная страница.
+
+Локальная база SQLite находится в `.data/socialnet-local.sqlite`. Изменения в коде автоматически применяются во время разработки. Чтобы остановить сервер, нажми `Ctrl+C` в терминале.
+
+Для проверки 3D-персонажа используй браузер с поддержкой WebGL, например Chrome с включённым аппаратным ускорением.
 
 Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
 

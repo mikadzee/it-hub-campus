@@ -1,8 +1,10 @@
 import { isCampusAvatar } from '#shared/campus-avatars';
 import { interestGroups, skillGroups, validateProfileOptions } from '#shared/profile-options';
+import { decodeCampusAvatar, storeCampusAvatar } from '../../utils/campus-avatar';
 import { studyGroupMetaDb } from '../../utils/study-group-meta';
 
 export default defineEventHandler(async event => {
+  if (Number(getRequestHeader(event, 'content-length') ?? 0) > 420_000) throw createError({ statusCode: 413, statusMessage: 'Registration payload too large' });
   const body = await readBody(event);
   const field = (name: string) => typeof body?.[name] === 'string' ? body[name].trim() : '';
   const email = field('email').toLowerCase();
@@ -26,11 +28,21 @@ export default defineEventHandler(async event => {
   if (body?.avatar !== undefined && body.avatar !== '' && !isCampusAvatar(body.avatar)) throw createError({statusCode:400,statusMessage:'Invalid avatar'});
   const profile = JSON.stringify({ specialization: groupMeta?.direction ?? '', course: groupMeta?.course ?? '',
     directoryVisible: body?.directoryVisible === undefined || body.directoryVisible === true, interests, skills, avatar: isCampusAvatar(body?.avatar) ? body.avatar : '' });
-  const result = campusDb().prepare(`
+  const photo = body?.avatarImage ? decodeCampusAvatar(body.avatarImage) : null;
+  const db = campusDb();
+  const hash = passwordHash(password);
+  let accountId: number;
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const result = db.prepare(`
     INSERT OR IGNORE INTO accounts (email, name, city, college, group_name, password_hash, joined_at, profile)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(email, name, city, college, group, passwordHash(password), new Date().toISOString(), profile);
-  if (!result.changes) throw createError({ statusCode: 409, statusMessage: 'Account already exists' });
-  startCampusSession(event, Number(result.lastInsertRowid));
+  `).run(email, name, city, college, group, hash, new Date().toISOString(), profile);
+    if (!result.changes) throw createError({ statusCode: 409, statusMessage: 'Account already exists' });
+    accountId = Number(result.lastInsertRowid);
+    if (photo) storeCampusAvatar(db, accountId, photo);
+    db.exec('COMMIT');
+  } catch (error) { db.exec('ROLLBACK'); throw error; }
+  startCampusSession(event, accountId);
   return { ok: true };
 });

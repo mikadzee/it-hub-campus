@@ -62,7 +62,7 @@ async function save() {
 </template>
 
 <style scoped>
-.community-admin-form { background: #f7f3fa; padding: 16px; border-radius: 12px; }
+.community-admin-form { background: #1f1427; padding: 16px; border-radius: 12px; }
 .community-admin-form input[type=number] { width: 90px; }
 .community-admin-row { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 12px 0; border-top: 1px solid var(--v4-line); }
 </style>

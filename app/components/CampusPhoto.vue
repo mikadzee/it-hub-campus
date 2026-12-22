@@ -39,7 +39,7 @@ const photo = computed(() => photos[props.scene]);
     min-height: 136px;
     margin: 0;
     border-radius: 12px;
-    background: #dce8dd;
+    background: #1a2d1c;
     & img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     & > figcaption { position: absolute; inset: auto 8px 8px auto; }
     & a { display: inline-block; padding: 5px 8px; border-radius: 6px; background: #202c26; color: #fff; font-size: 11px; }

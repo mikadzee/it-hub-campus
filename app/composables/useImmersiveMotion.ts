@@ -1,0 +1,136 @@
+import type { Ref } from 'vue';
+
+/** Reversible scroll scenes; one context per rendered home view. */
+export function useImmersiveMotion(root: Ref<HTMLElement | undefined>, revision: Ref<unknown>) {
+  let cleanup: (() => void) | undefined;
+  let generation = 0;
+  let mounted = false;
+  let introPlayed = false;
+  async function rebuild() {
+    const id = ++generation;
+    cleanup?.(); cleanup = undefined;
+    if (!mounted) return;
+    await nextTick();
+    const host = root.value;
+    if (!host) return;
+    const [{ gsap }, { ScrollTrigger }] = await Promise.all([
+      import('gsap'), import('gsap/ScrollTrigger'),
+    ]);
+    if (!mounted || generation !== id) return;
+    gsap.registerPlugin(ScrollTrigger);
+    const media = gsap.matchMedia();
+    media.add({ desktop: '(min-width: 841px)', mobile: '(max-width: 840px)', motion: '(prefers-reduced-motion: no-preference)' }, context => {
+      if (!context.conditions?.motion) return;
+      const isDesktop = context.conditions.desktop;
+      const select = gsap.utils.selector(host);
+      const atmosphere = host.closest('.immersive-shell')?.querySelector('.imm-atmosphere');
+      const scenes = gsap.utils.toArray<HTMLElement>(select('[data-imm-scene]'));
+      const scrub = (element: HTMLElement, start = 'top 92%', end = 'top 37%') =>
+        ({ trigger: element, start, end, scrub: .4, invalidateOnRefresh: true });
+      const hero = host.querySelector<HTMLElement>('.imm-hero');
+      if (hero) {
+        if (!introPlayed && window.scrollY < 120) {
+          introPlayed=true;
+          const title=hero.querySelector<HTMLElement>('.imm-hero-title');
+          const copy=hero.querySelector<HTMLElement>('.imm-hero-copy');
+          const art=hero.querySelector<HTMLElement>('.imm-hero-art');
+          if(title && copy && art){
+            const rect=title.getBoundingClientRect();
+            const offset=isDesktop ? Math.max(0,(window.innerWidth/2)-(rect.left+rect.width/2)) : 0;
+            const intro=gsap.timeline({defaults:{ease:'power3.out'}});
+            intro.fromTo(title,{x:offset,y:-54,scale:.82,opacity:0,clipPath:'inset(-8% -7% 108% -7%)'},{x:offset,y:-32,scale:1,opacity:1,clipPath:'inset(-8% -7% -8% -7%)',duration:.52})
+              .to(title,{x:0,y:0,duration:.65,ease:'power3.inOut',clearProps:'clipPath'},.49)
+              .fromTo(copy.querySelectorAll('.imm-greeting, p, .imm-actions'),{y:26,opacity:0},{y:0,opacity:1,duration:.55,stagger:.09},.85)
+              .fromTo(art,{xPercent:isDesktop?72:22,yPercent:22,scale:.48,rotation:24,opacity:0},{xPercent:0,yPercent:0,scale:1,rotation:0,opacity:1,duration:1.04,ease:'back.out(1.05)'},.44);
+          }
+        }
+        gsap.to(select('.imm-hero-visual'), { yPercent: 6, rotation: -9, scale: .82, ease: 'none', scrollTrigger: scrub(hero, 'top top', 'bottom top') });
+        gsap.to(select('.imm-hero-copy'), { yPercent: -3, ease: 'none', scrollTrigger: scrub(hero, 'top top', 'bottom top') });
+      }
+      Array.from(atmosphere?.querySelectorAll<HTMLElement>('.imm-float') ?? []).forEach((el, i) => {
+        gsap.to(el, { y: (i % 2 ? -1 : 1) * (isDesktop ? 330 : 130), x: (i % 2 ? 1 : -1) * 65, rotation: 48 * (i % 2 ? -1 : 1), ease: 'none', scrollTrigger: scrub(host, 'top top', 'bottom bottom') });
+      });
+      scenes.forEach(scene => {
+        const mode = scene.dataset.immScene;
+        if (mode === 'projects') {
+          const cards = [...scene.querySelectorAll<HTMLElement>('.imm-project')];
+          if (!cards.length) {
+            const cover=scene.querySelector('.imm-empty-cover');
+            if(cover)gsap.from(cover,{rotation: -29,scale:.64,xPercent: isDesktop ? 24 : 9,yPercent:26,ease:'none',scrollTrigger:scrub(scene)});
+            return;
+          }
+          const timeline = gsap.timeline({ scrollTrigger: scrub(scene, 'top 100%', 'top 12%'), defaults: { ease: 'none' } });
+          cards.forEach((card, i) => {
+            const side = i % 2 ? 1 : -1;
+            timeline.from(card, { x: () => {
+              const cardBox=card.getBoundingClientRect(), canvas=host.getBoundingClientRect();
+              const wanted=(i===0?1:i===cards.length-1?-1:side)*cardBox.width*(isDesktop?.95:.16);
+              const edgePadding=18;
+              return Math.max(canvas.left+edgePadding-cardBox.left,Math.min(canvas.right-edgePadding-cardBox.right,wanted));
+            }, yPercent: 45 + i * 9, rotation: side * (isDesktop ? 23 : 8), scale: .67, transformOrigin: '50% 80%' }, i * .12);
+          });
+          timeline.from(scene.querySelector('.imm-project-more'), { clipPath: 'inset(0 100% 0 0 round 40px)' }, .4);
+        } else if (mode === 'people') {
+          const collage=scene.querySelector('.imm-collage');
+          if(collage)gsap.from(collage,{rotation:22,scale:.68,xPercent:isDesktop?-26:-9,ease:'none',scrollTrigger:scrub(scene)});
+          Array.from(scene.querySelectorAll<HTMLElement>('.imm-person')).forEach((card, i) => {
+            gsap.from(card, { x: isDesktop ? (i - 2) * 110 : (i%2?70:-70), y: (i % 2 ? 1 : -1) * 105, scale: .48, rotation: (i - 2) * 16, ease: 'none', scrollTrigger: scrub(card, 'top 96%', 'top 55%') });
+          });
+        } else if (mode === 'events') {
+          const poster=scene.querySelector('.imm-event-empty .v5-slider');
+          if(poster)gsap.from(poster,{xPercent:isDesktop?-13:-5,rotation:-9,scale:.72,clipPath:'inset(0 55% 0 0 round 65px)',ease:'none',scrollTrigger:scrub(scene)});
+          scene.querySelectorAll<HTMLElement>('.imm-event-media').forEach((media, i) => {
+            gsap.from(media, { xPercent:i%2?14:-14,rotation:i%2?12:-12,scale:.76,clipPath: i % 2 ? 'inset(0 0 0 65% round 44% 12% 35% 12%)' : 'inset(0 65% 0 0 round 12% 40% 12% 40%)', ease: 'none', scrollTrigger: scrub(media, 'top 97%', 'top 50%') });
+          });
+        } else if (mode === 'dialogue') {
+          const bubbles=scene.querySelectorAll('.imm-bubble-art .icon');
+          if(bubbles.length)gsap.from(bubbles,{xPercent:(i:number)=>i===0?-28:28,rotation:(i:number)=>i===0?-18:30,scale:.72,stagger:.15,ease:'none',scrollTrigger:scrub(scene)});
+          scene.querySelectorAll<HTMLElement>('.imm-message').forEach((bubble, i) => {
+            gsap.from(bubble, { xPercent: (i % 2 ? 1 : -1) * (isDesktop ? 26 : 8), rotation: i % 2 ? 13 : -13, scale: .65, ease: 'none', scrollTrigger: scrub(bubble, 'top 98%', 'top 63%') });
+          });
+        } else if (mode === 'network') {
+          const nodes=scene.querySelectorAll('.imm-network-item');
+          if(nodes.length)gsap.from(nodes, { scale: .58, rotationY: -48, transformOrigin: 'center center', stagger: .08, ease: 'none', scrollTrigger: scrub(scene) });
+        }
+      });
+      const listeners = new AbortController();
+      if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        host.addEventListener('pointermove', event => {
+          const button=event.target instanceof Element ? event.target.closest<HTMLElement>('.imm-cta') : null;
+          if (!button || event.pointerType!=='mouse') return;
+          const box=button.getBoundingClientRect();
+          button.style.setProperty('--mag-x', Math.max(-4,Math.min(4,(event.clientX-box.left-box.width/2)*.075))+'px');
+          button.style.setProperty('--mag-y', Math.max(-3,Math.min(3,(event.clientY-box.top-box.height/2)*.075))+'px');
+        }, {passive:true,signal:listeners.signal});
+        host.querySelectorAll<HTMLElement>('.imm-cta').forEach(button=>{
+          button.addEventListener('pointerleave',()=>{button.style.removeProperty('--mag-x');button.style.removeProperty('--mag-y');},{signal:listeners.signal});
+        });
+      }
+      const decoration=Array.from(atmosphere?.querySelectorAll<HTMLElement>('.imm-object,.imm-dust') ?? []);
+      let safetyFrame=0;
+      const checkDecoration=()=>{
+        safetyFrame=0;
+        const safe=Array.from(host.querySelectorAll<HTMLElement>('.imm-hero-copy,.imm-home-top,.imm-stats,.imm-section-head,.imm-project-info,.imm-event-info,.imm-person-link,.imm-message,.imm-network-grid,.imm-footer'))
+          .map(el=>el.getBoundingClientRect());
+        const results=decoration.map(el=>{
+          const box=el.getBoundingClientRect();
+          const margin=el.classList.contains('imm-object')?46:10;
+          return safe.some(zone=>box.left<zone.right+margin&&box.right>zone.left-margin&&box.top<zone.bottom+margin&&box.bottom>zone.top-margin);
+        });
+        decoration.forEach((el,i)=>el.classList.toggle('imm-decor-hidden',Boolean(results[i])));
+      };
+      const scheduleSafety=()=>{if(!safetyFrame)safetyFrame=requestAnimationFrame(checkDecoration);};
+      window.addEventListener('pointermove',scheduleSafety,{passive:true,signal:listeners.signal});
+      window.addEventListener('scroll',scheduleSafety,{passive:true,signal:listeners.signal});
+      window.addEventListener('resize',scheduleSafety,{passive:true,signal:listeners.signal});
+      scheduleSafety();
+      const observer = new ResizeObserver(() => { ScrollTrigger.refresh(); scheduleSafety(); });
+      observer.observe(host);
+      return () => { observer.disconnect(); listeners.abort(); cancelAnimationFrame(safetyFrame); decoration.forEach(el=>el.classList.remove('imm-decor-hidden')); host.querySelectorAll<HTMLElement>('.imm-cta').forEach(button=>{button.style.removeProperty('--mag-x');button.style.removeProperty('--mag-y');}); };
+    }, host);
+    cleanup = () => media.revert();
+  }
+  onMounted(() => { mounted = true; void rebuild().catch(() => { cleanup?.(); }); });
+  watch(revision, () => { if (mounted) void rebuild().catch(() => { cleanup?.(); }); }, { flush: 'post' });
+  onBeforeUnmount(() => { mounted = false; generation++; cleanup?.(); });
+}

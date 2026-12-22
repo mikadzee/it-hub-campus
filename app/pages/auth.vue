@@ -10,5 +10,5 @@ definePageMeta({ layout: "auth" });
 </script>
 
 <style scoped>
-.auth { display: flow-root; min-height: 100dvh; background: #f4f7f2; }
+.auth { display: flow-root; min-height: 100dvh; background: #100b16; }
 </style>

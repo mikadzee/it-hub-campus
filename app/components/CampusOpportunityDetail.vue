@@ -149,13 +149,13 @@ useHead({ title: computed(() => (item.value?.title ?? campusLabels[props.catalog
 }
 .idea-header {
   padding: clamp(20px, 3vw, 36px);
-  background: linear-gradient(115deg, #fff 60%, #f5eafa);
+  background: linear-gradient(115deg, #1c1520 60%, #23142a);
 }
 .idea-history {
   border-top: 1px solid var(--v4-line);
   padding-top: 16px;
   color: var(--v4-muted);
 }
-.idea-history h2 { color: var(--v4-ink, #221b35); font-size: 16px; }
+.idea-history h2 { color: var(--v4-ink, #cac1e3); font-size: 16px; }
 .idea-history p { font-size: 13px; }
 </style>

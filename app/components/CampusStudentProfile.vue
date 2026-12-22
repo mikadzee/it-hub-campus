@@ -111,7 +111,7 @@ useHead({title:computed(()=>person.value?person.value.name+' · IThub Socialnet'
 
 <style scoped>
 .v7-profile-banner .v7-profile-cover { transform:none; }
-.v7-cover-shade { background:linear-gradient(180deg,transparent 58%,#fff5 89%,#fff9); }
+.v7-cover-shade { background:linear-gradient(180deg,transparent 58%,#1c152055 89%,#1c152099); }
 @media (hover:hover) {
   .v7-profile-banner .v7-cover-edit { opacity:0; transform:translateY(3px); transition:opacity .15s, transform .15s; }
   .v7-profile-banner:is(:hover,:focus-within) .v7-cover-edit { opacity:1; transform:none; }

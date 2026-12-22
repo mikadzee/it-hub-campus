@@ -1,0 +1,35 @@
+/* Shared visual language across catalog, detail, profile, conversations and account views. */
+.v4-shell.immersive-shell {
+  --v4-accent-text:#d8afff;
+  --campus-bg:#0c0a10;--campus-surface:#201827;--campus-border:#ffffff1e;
+  --campus-text:#f7f3fa;--campus-muted:#b6aebe;--campus-accent:#d8afff;
+  color-scheme:dark;
+}
+.immersive-shell:not(.immersive-home-shell) .v4-workspace {
+  background:transparent;
+}
+.immersive-shell .v4-link {color:var(--v4-accent-text);}
+.immersive-shell .v4-badge {color:#e1c4f8;background:#3a2549;}
+.immersive-shell .v4-button {border-color:#ffffff20;background:#211927;color:#f5eef9;border-radius:13px;}
+.immersive-shell .v4-button:is(.primary,[aria-pressed=true]) {background:#9d47cb;color:#fff;border-color:#bc78ef;}
+.immersive-shell .v4-button.primary:hover {background:#af5ddd;}
+.immersive-shell .v4-button:not(.primary):hover {border-color:#b974e3;}
+.immersive-shell .v4-panel {background:#1b1422;border-color:#ffffff16;border-radius:20px;}
+.immersive-shell .v4-head h1,.immersive-shell .v8-chat-page-head h1 {font-size:clamp(32px,3.8vw,58px);letter-spacing:-.055em;font-weight:800;}
+.immersive-shell .v4-head {padding-block:12px 10px;margin-bottom:20px;}
+.immersive-shell .v4-head .v4-muted {font-size:14px;}
+.immersive-shell :is(input:not([type=checkbox]),select,textarea):not(.v8-composer textarea) {color:var(--v4-ink);color-scheme:dark;}
+.immersive-shell .v4-content:has(.imm-home) {max-width:none;padding-inline:0;}
+.immersive-shell .v8-message-row.own .v8-message-bubble {background:#51256e;border-color:#9868bf55;color:#fff;}
+.immersive-shell .v8-message-row.own .v8-message-meta {color:#c9b8d5;}
+.immersive-shell .v8-conversation.selected {background:#3a254c;}
+.immersive-shell .v8-chat-history {background:radial-gradient(ellipse at 75% 0%,#342043,transparent 70%),#16101d;}
+.immersive-shell .v8-chat-thread .v8-composer {background:#16101d;}
+.immersive-shell .v4-crumb strong {color:#f5effa;}
+.immersive-shell .v4-panel:not(.v4-panel:has(.v5-slider)) {box-shadow:0 12px 38px #09050e20;}
+@media (max-width:840px) {
+  .immersive-shell:not(.immersive-home-shell) .v4-content {padding-bottom:calc(105px + env(safe-area-inset-bottom));}
+  .immersive-shell.chat-layout .v4-content {padding-bottom:0;}
+  .immersive-shell .v4-head {padding-top:2px;}
+  .immersive-shell .v4-head h1,.immersive-shell .v8-chat-page-head h1 {font-size:31px;}
+}

@@ -155,10 +155,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsidePoint
 .profile-select__heading label { font-size:14px;font-weight:650; }
 .profile-select__heading span { font-size:12px;color:var(--v4-muted);white-space:nowrap; }
 .profile-select__chips { display:flex;flex-wrap:wrap;gap:6px; }
-.profile-select__chip { display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 8px 4px 10px;border:1px solid #e8d5f6;border-radius:7px;background:#f4e8fb;color:#650099;font-size:13px;font-weight:600;cursor:pointer; }
+.profile-select__chip { display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 8px 4px 10px;border:1px solid #46295c;border-radius:7px;background:#22132b;color:#d8a6f2;font-size:13px;font-weight:600;cursor:pointer; }
 .profile-select__chip svg { width:16px;height:16px; }
-.profile-select__chip:hover { background:#ead5f9; }
-.profile-select__field { display:flex;align-items:center;gap:8px;min-height:46px;padding:0 10px 0 13px;border:1px solid var(--v4-line);border-radius:10px;background:#fff;transition:border-color .15s,box-shadow .15s; }
+.profile-select__chip:hover { background:#24152f; }
+.profile-select__field { display:flex;align-items:center;gap:8px;min-height:46px;padding:0 10px 0 13px;border:1px solid var(--v4-line);border-radius:10px;background:#1c1520;transition:border-color .15s,box-shadow .15s; }
 .profile-select__field.is-open { border-color:var(--v4-primary);box-shadow:0 0 0 3px #8e00c410; }
 .profile-select__search-icon { width:19px;height:19px;color:var(--v4-muted);flex:none; }
 .v4-auth-form .profile-select__field input,.v4-shell .profile-select .profile-select__field input { flex:1;width:100%;min-width:0;min-height:44px;padding:0;border:0;border-radius:0;background:transparent;outline:none;box-shadow:none;font-size:14px; }
@@ -166,14 +166,14 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsidePoint
 .profile-select__toggle { display:grid;place-items:center;flex:none;width:32px;height:40px;color:var(--v4-muted);cursor:pointer; }
 .profile-select__toggle svg { width:20px;height:20px;transition:transform .15s; }
 .is-open .profile-select__toggle svg { transform:rotate(180deg); }
-.profile-select__dropdown { position:absolute;z-index:25;top:calc(100% + 6px);left:0;right:0;overflow:hidden;border:1px solid var(--v4-line);border-radius:12px;background:#fff;box-shadow:0 10px 30px #30214522; }
+.profile-select__dropdown { position:absolute;z-index:25;top:calc(100% + 6px);left:0;right:0;overflow:hidden;border:1px solid var(--v4-line);border-radius:12px;background:#1c1520;box-shadow:0 10px 30px #30214522; }
 .profile-select__summary { display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--v4-line);color:var(--v4-muted);font-size:12px; }
 .profile-select__summary button { min-height:32px;padding:0 5px;color:var(--v4-primary);font-weight:700;cursor:pointer; }
 .profile-select__list { max-height:min(260px,35vh);overflow-y:auto;overscroll-behavior:contain;padding:5px;-webkit-overflow-scrolling:touch; }
 .profile-select__category { padding:9px 10px 5px;color:var(--v4-muted);font-size:11px;font-weight:700;letter-spacing:.015em; }
 .profile-select__option { display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:40px;padding:8px 10px;border-radius:7px;text-align:left;color:var(--v4-ink);font-size:14px;cursor:pointer; }
-.profile-select__option:hover,.profile-select__option[aria-current="true"] { background:#f3eef8; }
-.profile-select__option[aria-selected="true"] { color:#7600ac;background:#f4e8fb;font-weight:650; }
+.profile-select__option:hover,.profile-select__option[aria-current="true"] { background:#1e1528; }
+.profile-select__option[aria-selected="true"] { color:#d9a3f1;background:#22132b;font-weight:650; }
 .profile-select__option svg { width:19px;height:19px;flex:none; }
 .profile-select__empty { display:grid;gap:4px;padding:24px 12px;text-align:center;color:var(--v4-muted);font-size:13px; }
 .profile-select__empty strong { color:var(--v4-ink); }

@@ -41,7 +41,7 @@
       scale: 1.06;
     }
     :where(.v4-panel, .v7-block, .idea-list-entry):has(:where(a, button):hover) {
-      border-color: #dfc7ec;
+      border-color: #4d2e5e;
       box-shadow: 0 7px 22px #3220470c;
     }
     :where(.v4-event-media, .v7-project-picture, .v6-news-card) { overflow: clip; }
@@ -52,7 +52,7 @@
   @supports (animation-timeline: scroll()) {
     .campus-reading-progress {
       position: fixed; top: 0; inset-inline: 0; z-index: 20; height: 2px; pointer-events: none;
-      background: linear-gradient(90deg, #7922ad, #c888e6); transform-origin: left center;
+      background: linear-gradient(90deg, #7922ad, #381f43); transform-origin: left center;
       animation: campus-read linear both; animation-timeline: scroll(root block);
     }
   }
@@ -60,7 +60,7 @@
   [data-campus-light] { position: relative; isolation: isolate; overflow: clip; }
   [data-campus-light]::before {
     content: ''; pointer-events: none; position: absolute; inset: 0; z-index: -1;
-    background: radial-gradient(ellipse at var(--light-x, 80%) var(--light-y, 45%), #c484ff32, transparent 53%);
+    background: radial-gradient(ellipse at var(--light-x, 80%) var(--light-y, 45%), #2f1b4132, transparent 53%);
     opacity: 0; transition: opacity 240ms ease-out;
   }
   [data-campus-light][data-pointer-active]::before { opacity: 1; }

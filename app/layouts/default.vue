@@ -2,6 +2,11 @@
 import { canModerate } from '#shared/campus-roles';
 import { pages } from '~/constants/navigation';
 import SvgIcon from '~/components/shared/SvgIcon.vue';
+import ImmersiveLiquidNavigation from '~/components/immersive/LiquidNavigation.vue';
+import CampusAtmosphere from '~/components/immersive/CampusAtmosphere.vue';
+
+const shell = ref<HTMLElement>();
+useCampusPointer(shell);
 
 const route = useRoute();
 const { data } = await useCampusAccount();
@@ -38,20 +43,23 @@ const campusPicker = ref<InstanceType<typeof import('~/components/CampusPicker.v
 const { data: locations } = await useFetch<Record<string, Record<string, string[]>>>('/api/locations', { default: () => ({}) });
 
 const parent = computed(() => '/' + (route.path.split('/')[1] || ''));
+const activeRailIndex = computed(() => railLinks.value.findIndex(link => link.path === parent.value));
 const sectionNames: Record<string, string> = { '/profile': 'Мой профиль', '/settings': 'Настройки', '/admin': 'Модерация', '/friends': 'Друзья', '/chats': 'Сообщения', '/communities': 'Сообщества' };
 const section = computed(() => route.path.startsWith('/profile/') || route.path.startsWith('/students/') ? 'Профиль студента' : pages.find(page => page.path === parent.value)?.name || sectionNames[parent.value] || 'IThub Socialnet');
 </script>
 
 <template>
-  <div class="v4-shell" :class="{ 'sidebar-collapsed': collapsed, 'chat-layout': route.path === '/chats' }">
+  <div ref="shell" class="v4-shell immersive-shell" :class="{ 'sidebar-collapsed': collapsed, 'chat-layout': route.path === '/chats', 'immersive-home-shell': route.path === '/' }">
+    <CampusAtmosphere />
     <aside class="v4-sidebar campus-rail">
       <button type="button" class="rail-control rail-brand" :aria-label="collapsed ? 'Развернуть меню' : 'Свернуть меню'"
         :aria-expanded="!collapsed" aria-controls="campus-rail-links"
         @click="toggleRail" @mouseenter="showHint($event, 'Развернуть меню')" @mouseleave="hideHint"
         @focus="showHint($event, 'Развернуть меню')" @blur="hideHint">
-        <span class="rail-icon rail-logo" aria-hidden="true">it</span><strong>IThub Socialnet</strong>
+        <span class="rail-icon rail-logo" aria-hidden="true"><img src="/images/logos/socialnet-icon.svg" alt=""></span><strong>IThub Socialnet</strong>
       </button>
-      <nav id="campus-rail-links" aria-label="Разделы Socialnet" @scroll.passive="hideHint">
+      <nav id="campus-rail-links" aria-label="Разделы Socialnet" @scroll.passive="hideHint" :style="{'--active-rail': activeRailIndex}">
+        <span class="rail-active-indicator" :class="{'rail-active-hidden':activeRailIndex<0}" aria-hidden="true"></span>
         <NuxtLink v-for="(link, index) in railLinks" :key="link.path" :to="link.path" class="rail-control"
           :aria-label="link.name" :aria-current="parent === link.path ? (route.path === link.path ? 'page' : 'location') : undefined"
           :style="{ '--rail-index': index }" @mouseenter="showHint($event, link.name)" @mouseleave="hideHint"
@@ -84,16 +92,7 @@ const section = computed(() => route.path.startsWith('/profile/') || route.path.
         <slot />
       </main>
     </div>
-    <nav class="v4-mobile-nav" aria-label="Основное меню">
-      <NuxtLink v-for="item in pages" :key="item.path" :to="item.path" :aria-label="item.name"
-        :aria-current="parent === item.path ? (route.path === item.path ? 'page' : 'location') : undefined">
-        <SvgIcon :icon="item.icon" aria-hidden="true" />
-      </NuxtLink>
-      <NuxtLink to="/profile" aria-label="Профиль"
-        :aria-current="parent === '/profile' ? (route.path === '/profile' ? 'page' : 'location') : undefined">
-        <SvgIcon icon="icon-profile" aria-hidden="true" />
-      </NuxtLink>
-    </nav>
+    <ImmersiveLiquidNavigation :links="railLinks" :chat-unread="chatUnread" />
     <Transition name="v8-toast">
       <aside v-if="toast" class="v8-live-toast" role="status">
         <span class="v8-toast-icon"><SvgIcon :icon="toast.kind === 'chat' ? 'icon-chat' : 'icon-bell'"/></span>
@@ -123,14 +122,15 @@ const section = computed(() => route.path.startsWith('/profile/') || route.path.
     overflow: hidden;
     border-radius: 32px;
     border: 1px solid #fff9;
-    color: #30283f;
-    background: #f0edf7;
-    box-shadow: inset 0 1px 0 #ffffffbf, 0 13px 25px -14px #51425c40;
+    color: #d7c7e4;
+    background: #18111f;
+    border-color: #493253;
+    box-shadow: inset 0 1px 0 #ffffff0f, 0 13px 25px -14px #11091b80;
   }
-  .campus-rail nav { min-height: 0; overflow-y: auto; scrollbar-width: none; gap: 3px; }
+  .campus-rail nav { position:relative;grid-auto-rows:42px;grid-template-columns:minmax(0,1fr);width:100%;min-width:0;min-height: 0; overflow-x:hidden;overflow-y: auto; scrollbar-width: none; gap: 3px; }
   .campus-rail nav .rail-control, .campus-rail .rail-control {
     display: flex; align-items: center; justify-content: flex-start;
-    width: 100%; gap: 9px; min-height: 42px; padding: 1px 0 1px 5px;
+    width: 100%; min-width:0; overflow:hidden; gap: 9px; min-height: 42px; padding: 1px 0 1px 5px;
     border: 0; border-radius: 22px; background: transparent; color: inherit;
     text-align: start; white-space: nowrap; cursor: pointer;
   }
@@ -138,17 +138,21 @@ const section = computed(() => route.path.startsWith('/profile/') || route.path.
     background: transparent;
     color: inherit;
   }
+  .rail-active-indicator { position:absolute;top:0;left:5px;width:42px;height:40px;border-radius:50%;background:#d6adff;transform:translateY(calc(var(--active-rail) * 45px + 1px));transition:transform .42s cubic-bezier(.2,1.35,.35,1),opacity .2s;pointer-events:none; }
+  .rail-active-hidden{opacity:0;}
+  .rail-control{position:relative;}
   .rail-icon { position:relative; flex:none; width: 42px; height: 40px; display:grid; place-items:center; border-radius: 50%; transition: background .16s, color .16s; }
   .rail-icon svg { width:20px; height:20px; }
-  .rail-logo { background: #ab00ea; color:#fff; font-size:17px; font-weight:850; letter-spacing:-.05em; }
-  .campus-rail .rail-control:is(:hover, :focus-visible) .rail-icon { background:#fff; color:var(--v4-primary); }
-  .campus-rail nav .rail-control[aria-current] .rail-icon { color:var(--v4-primary); background:#fff; box-shadow: 0 3px 10px #51425c1c; }
+  .rail-logo { background: transparent; }
+  .rail-logo img { width: 100%; height: 100%; }
+  .campus-rail .rail-control:is(:hover, :focus-visible) .rail-icon { background:#ffffff16; color:#f0d5ff; }
+  .campus-rail nav .rail-control[aria-current] .rail-icon { color:#281238; background:transparent; box-shadow:none; }
   .rail-counter { position:absolute; top:-1px; right:-3px; min-width:17px; border-radius:12px; padding:2px 3px; text-align:center; font-size:9px; color:#fff; background:var(--v4-primary); }
   .rail-label, .rail-brand strong { opacity:1; transform:translateX(0); transition: opacity .16s, transform .2s; transition-delay: calc(45ms + var(--rail-index, 0) * 11ms); font-size: 13px; font-weight: 680; }
   .sidebar-collapsed .rail-control .rail-label, .sidebar-collapsed .rail-brand strong { display:block; opacity:0; transform:translateX(-5px); transition-delay:0ms; }
   .sidebar-collapsed .campus-rail nav .rail-control span.rail-icon { display:grid; }
   .sidebar-collapsed .campus-rail nav .rail-control { justify-content:flex-start; }
-  .rail-campus { border-top: 1px solid #dcd5e6 !important; }
+  .rail-campus { border-top: 1px solid #ffffff14 !important; }
 }
 .campus-rail-tooltip {
   z-index: 70; position:fixed; translate: 0 -50%; pointer-events:none; padding: 8px 11px;
@@ -157,6 +161,15 @@ const section = computed(() => route.path.startsWith('/profile/') || route.path.
 .rail-tip-enter-active, .rail-tip-leave-active { transition:opacity .15s, transform .15s; }
 .rail-tip-enter-from, .rail-tip-leave-to { opacity:0; transform:translateX(-4px); }
 @media (prefers-reduced-motion: reduce) {
-  .v4-shell, .rail-label, .rail-brand strong, .rail-icon, .rail-tip-enter-active, .rail-tip-leave-active { transition:none; }
+  .rail-active-indicator, .v4-shell, .rail-label, .rail-brand strong, .rail-icon, .rail-tip-enter-active, .rail-tip-leave-active { transition:none; }
 }
+
+.immersive-shell { --v4-bg:#0c0a10;--v4-panel:#201827;--v4-ink:#f7f3fa;--v4-muted:#b6aebe;--v4-line:#ffffff19;--v4-primary:#9340c7;--v4-soft:#352044;background:#0c0a10;color-scheme:dark; }
+.immersive-shell .v4-top { background:#100c1680;border-color:transparent; color:#f4eaf8; }
+.immersive-shell .campus-rail { background:#18111fc4; border-color:#c49be833; backdrop-filter:blur(16px); }
+.immersive-home-shell .v4-content { max-width:none;width:100%;padding:0 0 40px; }
+.immersive-shell .v4-top :deep(.v4-button),.immersive-shell .v4-top :deep(.v6-icon-button) { background:#211629;color:#e2c6fa;border-color:#ffffff1a; }
+.immersive-shell .v4-top :deep(.v4-button.primary) { color:#29113e;background:#d3adfc; }
+.immersive-shell .v4-top :deep(.v4-account-menu > div) { background:#211629;border-color:#ffffff20;color:#f4eaf8; }
+@media(max-width:840px) { .immersive-home-shell .v4-content { padding:0 0 calc(105px + env(safe-area-inset-bottom)); }.immersive-shell .v4-top{padding-inline:16px;} }
 </style>

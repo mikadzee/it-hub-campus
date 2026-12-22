@@ -3,6 +3,7 @@ import SvgSprite from "~/components/SvgSprite.vue";
 import FormModal from "~/components/shared/FormModal.vue";
 import { useFormModalStore } from "~/stores/form-modal";
 
+useHead({ link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }] });
 const modal = useFormModalStore();
 const route = useRoute();
 

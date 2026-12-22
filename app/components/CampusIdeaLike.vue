@@ -11,9 +11,9 @@ defineEmits<{ toggle: [] }>();
 </template>
 
 <style scoped>
-.idea-like { display: inline-flex; gap: 7px; align-items: center; justify-self: start; width: max-content; min-height: 36px; border: 1px solid #e8deee; border-radius: 999px; padding: 5px 12px; background: #fff; color: #694d76; font-size: 13px; font-weight: 720; cursor: pointer; }
-.idea-like:hover { border-color: #bb8dd5; color: #7525a0; }
-.idea-like[aria-pressed=true] { border-color: #e8c8f3; background: #f7eafa; color: #84219e; }
+.idea-like { display: inline-flex; gap: 7px; align-items: center; justify-self: start; width: max-content; min-height: 36px; border: 1px solid #472e56; border-radius: 999px; padding: 5px 12px; background: #1c1520; color: #cfb7d9; font-size: 13px; font-weight: 720; cursor: pointer; }
+.idea-like:hover { border-color: #5a376e; color: #d1abe6; }
+.idea-like[aria-pressed=true] { border-color: #512b5f; background: #26142a; color: #daaae7; }
 .idea-like[aria-pressed=true] svg { fill: currentColor; animation: idea-like-pop 260ms cubic-bezier(.24,.78,.36,1.35); }
 .idea-like:disabled { opacity: .6; cursor: default; }
 @keyframes idea-like-pop { 45% { scale: 1.28; } }

@@ -52,8 +52,8 @@ function currentSection(path: string) {
       font-weight: 750;
       text-decoration: none;
       &:focus-visible { outline-offset: -2px; border-radius: 10px; }
-      &[aria-current] { color: #254c36; font-weight: 850; }
-      &[aria-current] > .dock-icon { background: #dcebd8; box-shadow: inset 0 0 0 1px #bdd1b8; }
+      &[aria-current] { color: #bde2cd; font-weight: 850; }
+      &[aria-current] > .dock-icon { background: #1e2e19; box-shadow: inset 0 0 0 1px #bdd1b8; }
     }
     & .dock-icon {
       display: grid;

@@ -672,15 +672,15 @@ useHead({ title: 'Сообщения · IThub Socialnet' });
 .v8-conversation:hover .conversation-more, .v8-conversation:focus-within .conversation-more, .conversation-more[aria-expanded="true"] { opacity: 1; }
 .v8-chat-row-link > div:first-child { justify-content: start; gap: 5px; }
 .v8-chat-row-link time { margin-inline-start: auto; }
-.conversation-status { flex: none; display: inline-flex; color: #806591; }
+.conversation-status { flex: none; display: inline-flex; color: #c8b2d5; }
 .conversation-status svg { width: 13px; height: 13px; }
-.community-conversation-avatar { display: grid; place-items: center; color: #772d9b; background: #f0e2fa; }
+.community-conversation-avatar { display: grid; place-items: center; color: #d1ace3; background: #22142c; }
 .community-conversation-avatar svg { width: 21px; height: 21px; }
 .community-message-author { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-bottom: 4px; color: #f0d7ff; font-weight: 720; font-size: 13px; }
 .community-message-author .v4-badge { font-size: 10px; }
-.conversation-actions { position: fixed; inset: auto; min-width: 188px; margin: 0; padding: 5px; color: #241a31; background: white; border: 1px solid var(--v4-line); border-radius: 12px; box-shadow: 0 8px 26px #25143829; }
+.conversation-actions { position: fixed; inset: auto; min-width: 188px; margin: 0; padding: 5px; color: #d0c2e3; background: #1c1520; border: 1px solid var(--v4-line); border-radius: 12px; box-shadow: 0 8px 26px #25143829; }
 .conversation-actions button { padding: 9px 10px; display: flex; width: 100%; gap: 12px; align-items: center; justify-content: space-between; text-align: start; border: 0; background: transparent; border-radius: 7px; color: inherit; cursor: pointer; font-size: 13px; }
-.conversation-actions button:is(:hover, :focus-visible) { background: #f5eafa; }
+.conversation-actions button:is(:hover, :focus-visible) { background: #23142a; }
 .conversation-actions button:disabled { opacity: .58; cursor: default; }
 .conversation-actions small { font-size: 11px; }
 .v8-message-check { display: inline-flex; align-items: center; margin-inline-start: 4px; }
@@ -699,7 +699,7 @@ useHead({ title: 'Сообщения · IThub Socialnet' });
   padding: 7px 9px;
   margin-bottom: 6px;
   border: 0;
-  border-inline-start: 3px solid #cf9bec;
+  border-inline-start: 3px solid #552f6a;
   border-radius: 6px;
   background: #ffffff19;
   color: inherit;
@@ -710,8 +710,8 @@ button.message-quote:not(:disabled) { cursor: pointer; }
 .message-quote strong, .message-quote span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .message-quote span { opacity: .83; }
 .own .message-quote, .is-sticker .message-quote, .composer-context .message-quote {
-  background: #f3e8fa;
-  color: #562373;
+  background: #22142a;
+  color: #d3b3e5;
   border-inline-start-color: #9c4fc3;
 }
 .composer-context {
@@ -720,7 +720,7 @@ button.message-quote:not(:disabled) { cursor: pointer; }
   gap: 8px;
   align-items: center;
   margin-bottom: 7px;
-  color: #7f369f;
+  color: #d1ace1;
 }
 .composer-context > svg { width: 20px; height: 20px; }
 .composer-context .message-quote { margin: 0; }
@@ -740,8 +740,8 @@ button.message-quote:not(:disabled) { cursor: pointer; }
 }
 .message-more svg { width: 17px; height: 17px; }
 .v8-message-row:hover .message-more, .message-more:focus-visible { opacity: 1; }
-.message-more:is(:hover, :focus-visible) { background: #f0e2fa; }
-.conversation-actions .delete-message-action { color: #a3204d; }
+.message-more:is(:hover, :focus-visible) { background: #22142c; }
+.conversation-actions .delete-message-action { color: #e7a9bf; }
 .delete-message-dialog {
   width: min(360px, calc(100vw - 32px));
   padding: 20px;
@@ -749,13 +749,13 @@ button.message-quote:not(:disabled) { cursor: pointer; }
   border: 1px solid var(--v4-line);
   border-radius: 16px;
   color: var(--v4-ink);
-  background: #fff;
+  background: #1c1520;
 }
 .delete-message-dialog::backdrop { background: #20172980; }
 .delete-message-dialog h2 { font-size: 19px; }
 .delete-message-dialog p { margin-block: 9px 16px; color: var(--v4-muted); }
 .delete-message-dialog > div { display: flex; gap: 8px; justify-content: flex-end; }
-.delete-confirm { color: #a3204d; }
+.delete-confirm { color: #e7a9bf; }
 @media (hover: none) { .message-more { opacity: 1; min-height: 32px; } }
 @media (prefers-reduced-motion: reduce) { .v9-message-content { transition: none; } }
 @media (hover: none) { .conversation-more { opacity: 1; } }

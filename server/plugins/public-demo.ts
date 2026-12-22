@@ -46,8 +46,8 @@ export default defineNitroPlugin(() => {
       if (new Set([adminSecret, modSecret, studentSecret].filter(Boolean)).size !== [adminSecret, modSecret, studentSecret].filter(Boolean).length) {
         throw new Error('Use different passwords for demo roles');
       }
-      const owner = add('student@campus.example.test', 'Лена Орбита · демо', 'manta', 'student', 0, studentSecret);
-      const peer = add('peer@campus.example.test', 'Илья Маяк · демо', 'octopus');
+      const owner = add('student@campus.example.test', 'Лена Орбита · демо', 'spongebob', 'student', 0, studentSecret);
+      const peer = add('peer@campus.example.test', 'Илья Маяк · демо', 'patrick');
       if (adminSecret) add('admin@campus.example.test', 'Администратор демо', '', 'admin', 0, adminSecret);
       if (modSecret) add('moderator@campus.example.test', 'Модератор демо', '', 'student', 1, modSecret);
 

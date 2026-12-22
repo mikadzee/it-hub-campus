@@ -2,28 +2,31 @@
 import { communityChatRoute } from '#shared/chat-conversations';
 import { campusPath, campusLabels, type CampusHome } from '#shared/opportunities';
 import SvgIcon from '~/components/shared/SvgIcon.vue';
+import ImmersiveAnimatedCounter from "~/components/immersive/AnimatedCounter.vue";
+import { useImmersiveMotion } from '~/composables/useImmersiveMotion';
 const {data:session}=await useCampusAccount();
 const account=computed(()=>session.value?.account);
 const city=useState<string>('selected-campus',()=>account.value?.city||'');
 const emptyHome = (): CampusHome => ({totals:{events:0,teams:0},events:[],ranking:[],people:[],teams:[],discussions:[],communities:[],news:[],activity:[]});
 const {data:response,status,error,refresh}=await useFetch<CampusHome>('/api/campus/home',{query:{city},key:'campus-home',default:emptyHome});
 const data = computed(() => response.value ?? emptyHome());
-const feedTab = ref<'recommended' | 'following'>('recommended');
-const { data: following, execute: loadFollowing, status: followingStatus, error: followingError } =
-  await useFetch<{ people: { id: number; name: string; avatar?: string }[]; items: { id: string; title: string; author?: string; catalog: 'projects' | 'events' | 'initiatives'; createdAt?: string; path: string }[] }>
-  ('/api/campus/follows', { key: 'campus-following-feed', immediate: false });
-watch(feedTab, tab => { if (tab === 'following' && account.value) void loadFollowing(); });
 const friends=computed(()=>data.value.people.filter(p=>p.state==='friend'));
 const recommendations=computed(()=>data.value.people.filter(p=>p.state==='none').sort((a,b)=>(b.matchScore||0)-(a.matchScore||0)).slice(0,3));
 const upcoming=computed(()=>data.value.events.slice(0,3));
+const people=computed(()=>[...friends.value.slice(0,3),...recommendations.value].slice(0,6));
+const root=ref<HTMLElement>();
+const motionRevision=computed(()=>data.value);
+useImmersiveMotion(root,motionRevision);
 const busy=ref(false), message=ref('');
 const today=useState('campus-dashboard-date',()=>campusDate(new Date().toISOString()));
 function entryDate(value?:string){if(!value||!Number.isFinite(Date.parse(value)))return '';return new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',timeZone:'Europe/Moscow'}).format(new Date(value));}
 async function writeTo(peer:number) {
+ if(!account.value){await navigateTo('/auth?next=/friends');return;}
  if(busy.value)return;busy.value=true;message.value='';
  try{const chat=await $fetch<{id:number}>('/api/chats',{method:'POST',body:{peer}});await navigateTo('/chats?id='+chat.id);}catch{message.value='Не удалось открыть разговор.';}finally{busy.value=false;}
 }
 async function requestFriend(peer:number){
+ if(!account.value){await navigateTo('/auth?next=/friends');return;}
  if(busy.value)return;busy.value=true;message.value='';
  try{await $fetch('/api/campus/friends',{method:'PUT',body:{peer,action:'request'}});await refresh();await refreshNuxtData('campus-friends');}catch{message.value='Не удалось отправить заявку.';}finally{busy.value=false;}
 }
@@ -35,77 +38,86 @@ async function membership(slug:string,joined:boolean){
 useHead({title:'Главная · IThub Socialnet'});
 </script>
 <template>
- <div class="v5-home v6-home">
-  <header class="v5-welcome"><div><p class="v4-muted">{{today}} · {{city||'Все кампусы'}}</p><h1>{{account?'Привет, '+account.name.split(' ')[0]+'!':'Твой кампус, твои возможности.'}}</h1></div><NuxtLink to="/events?view=calendar" class="v4-button"><SvgIcon icon="icon-calendar"/> Календарь</NuxtLink></header>
-  <nav class="v4-inline feed-switch" aria-label="Лента">
-    <button class="v4-button" type="button" :aria-pressed="feedTab === 'recommended'" @click="feedTab = 'recommended'">Для вас</button>
-    <button class="v4-button" type="button" :aria-pressed="feedTab === 'following'" @click="feedTab = 'following'">Подписки</button>
-  </nav>
-  <section v-if="feedTab === 'following'" class="v4-panel v4-stack following-feed">
-    <h2>Публикации подписок</h2>
-    <NuxtLink v-if="!account" class="v4-link" to="/auth">Войти, чтобы смотреть подписки</NuxtLink>
-    <p v-else-if="followingStatus === 'pending'">Загружаем публикации…</p>
-    <div v-else-if="followingError"><p>Лента пока недоступна.</p><button class="v4-button" @click="loadFollowing()">Повторить</button></div>
-    <template v-else-if="!following?.people.length">
-      <p class="v4-muted">Подпишись на авторов, чьи проекты, идеи и мероприятия хочешь видеть здесь.</p>
-      <NuxtLink to="/friends" class="v4-link">Найти людей</NuxtLink>
-    </template>
-    <template v-else>
-      <div class="v4-inline"><NuxtLink v-for="person in following.people" :key="person.id" :to="'/profile/' + person.id" class="v4-button">{{ person.name }}</NuxtLink></div>
-      <p v-if="!following.items.length" class="v4-muted">У авторов пока нет публикаций.</p>
-      <NuxtLink v-for="item in following.items" :key="item.catalog + item.id" :to="item.path" class="following-post">
-        <span class="v4-muted">{{ campusLabels[item.catalog] }} · {{item.author}} · {{entryDate(item.createdAt)}}</span>
-        <strong>{{ item.title }}</strong>
-        <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" />
-      </NuxtLink>
-    </template>
-  </section>
-  <template v-else>
-  <p v-if="error" class="v4-panel v4-error" role="alert">Не удалось загрузить кампус. <button class="v4-button" @click="refresh()">Повторить</button></p><p v-if="message" class="v4-error" role="status">{{message}}</p>
-  <section class="v6-intro"><div class="v11-intro-copy" data-campus-light><p class="v6-intro-campus"><span class="v6-live-dot"></span>{{city||'IThub Socialnet'}}</p><h2>Здесь начинается<br>твоя история в IT.</h2><p>IThub — колледж информационных технологий и цифрового дизайна. Находи события, друзей и команды для совместных проектов.</p><a href="https://ithub.ru/obrazovanie/" target="_blank" rel="noopener noreferrer">О колледже <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></a></div><div class="v6-intro-photo"><img src="/images/campus-v4/3184325.jpg" alt="Совместная работа над проектом"><small>Тематическая иллюстрация · Pexels</small></div><div class="v6-intro-stats"><NuxtLink to="/events"><strong>{{data.totals.events}}</strong><span>Ближайшие события</span></NuxtLink><NuxtLink to="/projects?tab=open"><strong>{{data.totals.teams}}</strong><span>Открытый набор</span></NuxtLink><NuxtLink to="/friends"><strong>{{friends.length}}</strong><span>Твои друзья</span></NuxtLink></div></section>
-  <div class="v6-life-grid">
-    <CampusLifeSlider :events="data.events" :pending="status==='pending'" :failed="!!error"/>
-    <section class="v6-friends"><header><h2>Мои друзья</h2><NuxtLink to="/friends" class="v4-link" aria-label="Все друзья"><SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink></header>
-      <p v-if="status==='pending'" class="v4-muted">Загружаем друзей…</p>
-      <template v-else-if="friends.length"><div v-for="person in friends.slice(0,4)" :key="person.id" class="v6-friend-row"><NuxtLink :to="'/profile/'+person.id"><span class="v5-person-avatar"><CampusAvatar :name="person.name" :avatar="person.avatar"/></span><span><strong>{{person.name}}</strong><small>{{person.program||person.city}}</small></span></NuxtLink><button class="v6-icon-button" :disabled="busy" :aria-label="'Написать '+person.name" @click="writeTo(person.id)"><SvgIcon icon="icon-chat"/></button></div><NuxtLink to="/friends" class="v4-button">Все друзья</NuxtLink></template>
-      <template v-else><div class="v6-friend-art" aria-hidden="true"><img src="/images/campus-v4/3184292.jpg" alt=""><span><SvgIcon icon="icon-users"/></span></div><h3>Твоя компания начинается здесь</h3><p>Найди знакомых, с которыми интересно учиться и создавать.</p><NuxtLink :to="account?'/friends':'/auth?next=/friends'" class="v4-button primary">Найти знакомых <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink></template>
-    </section>
+  <div ref="root" class="imm-home">
+    <header class="imm-home-top">
+      <span>{{ city || 'Все кампусы' }} <span class="imm-date">{{today}}</span></span>
+    </header>
+      <p v-if="error" class="imm-notice" role="alert">Не удалось загрузить кампус. <button @click="refresh()">Повторить</button></p>
+      <p v-if="message" class="imm-notice" role="status">{{message}}</p>
+      <section class="imm-hero">
+        <div class="imm-hero-copy">
+          <div class="imm-greeting"><span class="imm-greeting-avatar" v-if="account"><CampusAvatar :name="account.name" :avatar="account.avatar"/></span>{{account?'Привет, '+account.name.split(' ')[0]+'!':'Добро пожаловать в IThub!'}}</div>
+          <h1 class="imm-hero-title">Твой мир.<br>Твои <em>люди.</em><br><span>Твоё будущее.</span></h1>
+          <p>Знакомься, создавай проекты и находи единомышленников в своём кампусе.</p>
+          <div class="imm-actions"><NuxtLink class="imm-cta imm-cta-primary" to="/friends">Найти своих <SvgIcon icon="icon-users"/></NuxtLink><NuxtLink class="imm-cta" to="/projects">Исследовать проекты</NuxtLink></div>
+        </div>
+        <div class="imm-hero-visual" aria-hidden="true"><div class="imm-hero-parallax"><div class="imm-hero-art">
+          <div class="imm-hero-halo"></div>
+          <div class="imm-hero-loop"></div>
+          <div class="imm-hero-photo photo-main"><img src="/images/campus-v4/3184325.jpg" alt="" fetchpriority="high"/></div>
+          <div class="imm-hero-photo photo-small"><img src="/images/campus-v4/3184292.jpg" alt=""/></div>
+          <div class="imm-hero-sticker"><span>&lt;/&gt;</span></div>
+          <div class="imm-hero-petal"></div>
+          <i class="imm-hero-spark spark-primary"></i><i class="imm-hero-spark spark-small"></i><i class="imm-hero-spark spark-low"></i><i class="imm-hero-spark spark-tiny"></i>
+        </div></div></div>
+      </section>
+      <div class="imm-stats">
+        <NuxtLink to="/events"><strong><ImmersiveAnimatedCounter :value="data.totals.events"/></strong><span>Ближайшие события</span><SvgIcon icon="icon-calendar"/></NuxtLink>
+        <NuxtLink to="/projects?tab=open"><strong><ImmersiveAnimatedCounter :value="data.totals.teams"/></strong><span>Открытый набор</span><SvgIcon icon="icon-folder"/></NuxtLink>
+        <NuxtLink to="/friends"><strong><ImmersiveAnimatedCounter :value="friends.length"/></strong><span>Твои друзья</span><SvgIcon icon="icon-users"/></NuxtLink>
+      </div>
+      <section class="imm-section imm-projects" data-imm-scene="projects">
+        <header class="imm-section-head"><div><h2>Идеи становятся<br><em>проектами.</em></h2><p>Работы студентов в центре внимания</p></div><NuxtLink to="/projects/create" class="imm-cta">Создать проект</NuxtLink></header>
+        <p v-if="status==='pending'" class="imm-empty-copy">Загружаем проекты…</p>
+        <div v-else-if="data.ranking.length" class="imm-project-grid">
+          <article v-for="(entry,i) in data.ranking.slice(0,3)" :key="entry.project.id" class="imm-project" :style="{'--project-index':i}">
+            <NuxtLink :to="campusPath('projects',entry.project.id)" class="imm-project-image">
+              <img :src="entry.project.photo||['/images/campus-v4/1181244.jpg','/images/campus-v4/196644.jpg','/images/campus-v4/265087.jpg'][i]" alt="" loading="lazy"/>
+              <span v-if="entry.rank" class="imm-rank">#{{entry.rank}}</span>
+            </NuxtLink>
+            <div class="imm-project-info"><div class="imm-project-meta"><span>{{entry.project.category}}</span><span>{{entry.score}} балл.</span></div><NuxtLink :to="campusPath('projects',entry.project.id)"><h3>{{entry.project.title}}</h3></NuxtLink><p>{{entry.project.description}}</p><div class="imm-tags"><span v-for="tag in entry.project.tags.slice(0,3)" :key="tag">{{tag}}</span></div><NuxtLink v-if="entry.project.owner" :to="'/profile/'+entry.project.owner" class="imm-author">{{entry.project.author||'Автор проекта'}}</NuxtLink></div>
+          </article>
+        </div>
+        <div v-else class="imm-project-empty"><div><h3>Место для твоей идеи</h3><p>Опубликуй первый проект и собери команду.</p><NuxtLink class="imm-cta imm-cta-primary" to="/projects/create">Создать проект</NuxtLink></div><div class="imm-empty-cover"><img src="/images/campus-v4/196644.jpg" alt="Тематическое фото рабочего пространства" loading="lazy"/></div></div>
+        <NuxtLink to="/projects" class="imm-cta imm-project-more">Смотреть ещё <SvgIcon icon="icon-arrow-up-right"/></NuxtLink>
+      </section>
+      <section class="imm-section imm-people" data-imm-scene="people">
+        <header class="imm-section-head"><div><h2>Найди <em>своих.</em></h2><p>Друзья и студенты твоего кампуса</p></div><NuxtLink to="/friends" class="imm-cta">Все люди</NuxtLink></header>
+        <div v-if="people.length" class="imm-people-grid">
+          <article v-for="(person,i) in people" :key="person.id" class="imm-person" :style="{'--person-index':i}">
+            <NuxtLink :to="'/profile/'+person.id" class="imm-person-link"><span class="imm-avatar"><CampusAvatar :name="person.name" :avatar="person.avatar"/></span><strong>{{person.name}}</strong><small>{{person.program||person.city||person.reason}}</small></NuxtLink>
+            <div class="imm-person-actions"><button v-if="person.state==='none'" :disabled="busy" @click="requestFriend(person.id)">Добавить</button><button :disabled="busy" :aria-label="'Написать '+person.name" @click="writeTo(person.id)"><SvgIcon icon="icon-chat"/></button></div>
+          </article>
+        </div>
+        <div v-else class="imm-people-empty"><div class="imm-collage"><img src="/images/campus-v4/3184292.jpg" alt="Студенты за совместной работой" loading="lazy"/><span><SvgIcon icon="icon-users"/></span></div><div><h3>{{account?'Твоя компания начинается здесь':'Больше возможностей вместе'}}</h3><p>{{account?'Пока нет новых рекомендаций. Найди знакомых, с которыми интересно учиться.':'Войди, чтобы находить студентов и получать рекомендации.'}}</p><NuxtLink :to="account?'/friends':'/auth?next=/friends'" class="imm-cta imm-cta-primary">Найти студентов</NuxtLink></div></div>
+      </section>
+      <section class="imm-section imm-events" data-imm-scene="events">
+        <header class="imm-section-head"><div><h2>Жизнь <em>кампуса.</em></h2><p>Встречи, события и новые впечатления</p></div><NuxtLink to="/events" class="imm-cta">Вся афиша</NuxtLink></header>
+        <div v-if="upcoming.length" class="imm-event-grid">
+          <NuxtLink v-for="(event,i) in upcoming" :key="event.id" class="imm-event" :to="campusPath('events',event.id)">
+            <div class="imm-event-media"><img :src="event.photo||['/images/campus-v4/3184432.jpg','/images/campus-v4/5474300.jpg','/images/campus-v4/3184360.jpg'][i]" alt="" loading="lazy"/><span class="imm-event-date">{{entryDate(event.startsAt)||event.date||'Скоро'}}</span></div><div class="imm-event-info"><span>{{event.category}}</span><h3>{{event.title}}</h3><p>{{[event.time,event.place,event.city].filter(Boolean).join(' · ')}}</p><span v-if="data.activity.some(a=>a.catalog==='events'&&a.id===event.id&&a.action==='register')" class="imm-tag">Ты записан</span></div>
+          </NuxtLink>
+        </div>
+        <div v-else class="imm-event-empty"><CampusLifeSlider :events="data.events" :pending="status==='pending'" :failed="!!error"/><div><h3>Афиша пока свободна</h3><p>События появятся здесь после публикации.</p><NuxtLink to="/events" class="imm-cta">Смотреть мероприятия</NuxtLink></div></div>
+      </section>
+      <section class="imm-section imm-discussions" data-imm-scene="dialogue">
+        <header class="imm-section-head"><div><h2>Есть что <em>обсудить?</em></h2><p>Идеи, вопросы и мнения студентов</p></div><NuxtLink to="/ideas" class="imm-cta">Все идеи</NuxtLink></header>
+        <div v-if="data.discussions.length" class="imm-dialogue">
+          <article v-for="idea in data.discussions" :key="idea.id" class="imm-message"><NuxtLink v-if="idea.owner" :to="'/profile/'+idea.owner" class="imm-msg-avatar"><CampusAvatar :name="idea.author||idea.title" :avatar="idea.authorAvatar"/></NuxtLink><span v-else class="imm-msg-avatar"><SvgIcon icon="icon-idea"/></span><NuxtLink :to="campusPath('initiatives',idea.id)"><small>{{idea.category}} · {{idea.comments}} комм.</small><h3>{{idea.title}}</h3><p>{{idea.latest||idea.description}}</p></NuxtLink></article>
+        </div>
+        <div v-else class="imm-discussion-empty"><div class="imm-bubble-art" aria-hidden="true"><SvgIcon icon="icon-chat"/><SvgIcon icon="icon-idea"/></div><div><h3>Начни разговор</h3><p>Предложи идею для колледжа — здесь появится обсуждение.</p><NuxtLink to="/ideas" class="imm-cta imm-cta-primary">Предложить идею</NuxtLink></div></div>
+      </section>
+      <section class="imm-section imm-network" data-imm-scene="network">
+        <header class="imm-section-head"><div><h2>Вместе <em>больше.</em></h2><p>Команды и сообщества по интересам</p></div><NuxtLink to="/communities" class="imm-cta">Все сообщества</NuxtLink></header>
+        <div class="imm-network-grid">
+          <div class="imm-network-teams"><h3>Ищут в команду</h3><NuxtLink v-for="team in data.teams" :key="team.id" :to="campusPath('projects',team.id)" class="imm-network-item imm-role"><span class="imm-team-letter">{{team.title.slice(0,2)}}</span><div><strong>{{team.openRole}}</strong><p>{{team.title}}</p><div class="imm-tags"><span v-for="tag in team.tags.slice(0,3)" :key="tag">{{tag}}</span></div></div></NuxtLink><p v-if="!data.teams.length">Открытые роли появятся после публикации проектов.</p><NuxtLink to="/projects?tab=open" class="imm-cta">Найти команду</NuxtLink></div>
+          <div class="imm-communities"><article v-for="community in data.communities.slice(0,4)" :key="community.slug" class="imm-network-item imm-community"><NuxtLink :to="'/communities?topic='+community.slug"><SvgIcon :icon="community.icon"/><h3>{{community.title}}</h3><p>{{community.summary}}</p></NuxtLink><small>{{community.members}} участ. · {{community.topics.length}} тем</small><NuxtLink v-if="community.joined" :to="communityChatRoute(community.slug,city)" class="imm-cta">Открыть чат</NuxtLink><button v-else :disabled="busy" class="imm-cta" @click="membership(community.slug,false)">Вступить</button></article><p v-if="!data.communities.length">Сообщества появятся здесь после публикации.</p></div>
+        </div>
+      </section>
+      <section class="imm-section imm-news"><header class="imm-section-head"><div><h2>Что нового.</h2><p>Последние обновления IThub</p></div></header><div v-if="data.news.length" class="imm-news-grid"><article v-for="entry in data.news" :key="entry.catalog+entry.item.id"><small>{{campusLabels[entry.catalog]}} · {{entryDate(entry.item.createdAt)}}</small><h3><NuxtLink v-if="entry.catalog!=='announcements'" :to="campusPath(entry.catalog,entry.item.id)">{{entry.item.title}}</NuxtLink><span v-else>{{entry.item.title}}</span></h3><p>{{entry.item.description}}</p></article></div><p v-else>Новые записи будут появляться здесь после публикации.</p></section>
+      <footer class="imm-footer"><span>IThub Socialnet</span><a href="https://ithub.ru/obrazovanie/" target="_blank" rel="noopener noreferrer">О колледже</a></footer>
   </div>
-  <CampusProjectLeaders :items="data.ranking" :pending="status==='pending'" :failed="!!error" home/>
-  <div class="v6-paired">
-    <section class="v6-events"><header class="v6-section-head"><div><h2>Скоро в кампусе</h2><p>Ближайшие мероприятия</p></div><NuxtLink to="/events" class="v4-link">Вся афиша <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink></header>
-      <template v-if="upcoming.length"><NuxtLink v-for="event in upcoming" :key="event.id" class="v6-event-row" :to="campusPath('events',event.id)"><span class="v6-date">{{entryDate(event.startsAt)||event.date||'Скоро'}}</span><div><strong>{{event.title}}</strong><small>{{[event.time,event.place,event.city].filter(Boolean).join(' · ')}}</small><span v-if="data.activity.some(a=>a.catalog==='events'&&a.id===event.id&&a.action==='register')" class="v4-badge">Ты записан</span></div><SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink></template>
-      <div v-else class="v6-empty-event"><SvgIcon icon="icon-calendar"/><div><h3>Афиша пока свободна</h3><p>События появятся здесь после публикации.</p><NuxtLink to="/events?view=calendar" class="v4-link">Открыть календарь <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink></div></div>
-    </section>
-    <section class="v6-recommend"><header class="v6-section-head"><div><h2>Возможно, вы знакомы</h2><p>Студенты выбранного кампуса</p></div><NuxtLink to="/friends" class="v4-link">Все <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink></header>
-      <div v-if="recommendations.length" class="v6-recommend-list"><article v-for="person in recommendations" :key="person.id"><NuxtLink :to="'/profile/'+person.id"><span class="v5-person-avatar"><CampusAvatar :name="person.name" :avatar="person.avatar"/></span><strong>{{person.name}}</strong></NuxtLink><small>{{person.reason||person.city}}</small><div class="v4-inline"><button class="v4-button" :disabled="busy" @click="requestFriend(person.id)">Добавить</button><button class="v6-icon-button" :disabled="busy" :aria-label="'Написать '+person.name" @click="writeTo(person.id)"><SvgIcon icon="icon-chat"/></button></div></article></div>
-      <div v-else class="v6-recommend-empty"><div class="v6-avatar-stack" aria-hidden="true"><span><SvgIcon icon="icon-profile"/></span><span><SvgIcon icon="icon-users"/></span><span><SvgIcon icon="icon-profile"/></span></div><p>{{account?'В этом кампусе пока нет новых рекомендаций.':'Войди, чтобы получать рекомендации по навыкам и интересам.'}}</p><NuxtLink :to="account?'/friends':'/auth?next=/friends'" class="v4-link">Найти студентов <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink></div>
-    </section>
-  </div>
-  <div class="v6-paired v6-discussion-teams">
-    <section class="v6-discussions"><header class="v6-section-head"><div><h2>Сейчас обсуждают</h2><p>Идеи и мнения студентов</p></div><NuxtLink to="/ideas" class="v4-link">Все идеи <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink></header>
-      <article v-for="idea in data.discussions" :key="idea.id" class="v6-discussion-row"><NuxtLink v-if="idea.owner" :to="'/profile/'+idea.owner" :aria-label="idea.author||'Профиль автора'" class="v5-person-avatar"><CampusAvatar :name="idea.author||idea.title" :avatar="idea.authorAvatar"/></NuxtLink><span v-else class="v5-person-avatar">{{idea.title.slice(0,1)}}</span><NuxtLink :to="campusPath('initiatives',idea.id)"><small>{{idea.category}} · {{idea.comments}} комм.</small><h3>{{idea.title}}</h3><p>{{idea.latest||idea.description}}</p></NuxtLink><NuxtLink :to="campusPath('initiatives',idea.id)" aria-label="Открыть тему"><SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink></article>
-      <div v-if="!data.discussions.length" class="v6-discussion-empty"><SvgIcon icon="icon-idea"/><h3>Есть идея для колледжа?</h3><p>Расскажи о ней. Здесь появятся обсуждения студенческих инициатив.</p><NuxtLink to="/ideas" class="v4-button">Предложить идею</NuxtLink></div>
-    </section>
-    <section class="v6-teams"><header class="v6-section-head"><div><h2>Ищут в команду</h2><p>Открытые роли в проектах</p></div><NuxtLink to="/projects?tab=open" class="v4-link">Все роли <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink></header>
-      <NuxtLink v-for="team in data.teams" :key="team.id" :to="campusPath('projects',team.id)" class="v6-team-row"><span class="v6-team-letter">{{team.title.slice(0,2)}}</span><div><strong>{{team.openRole}}</strong><p>{{team.title}}</p><div class="v4-inline"><span v-for="tag in team.tags.slice(0,3)" :key="tag" class="v4-badge">{{tag}}</span></div></div><SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink>
-      <div v-if="!data.teams.length" class="v6-team-empty"><img src="/images/campus-v4/196644.jpg" alt="" loading="lazy"><div><h3>Собери свою команду</h3><p>Открытые роли появятся после публикации проектов.</p><NuxtLink to="/projects?tab=open" class="v4-button">Команды <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink></div></div>
-    </section>
-  </div>
-  <section class="v6-communities"><header class="v6-section-head"><div><h2>Сообщества для тебя</h2><p>Объединяйся по интересам</p></div><NuxtLink to="/communities" class="v4-link">Все сообщества <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink></header>
-    <div v-if="data.communities.length" class="v6-community-grid"><article v-for="community in data.communities.slice(0,4)" :key="community.slug" :class="'v6-community v6-community--'+community.accent"><NuxtLink :to="'/communities?topic='+community.slug"><SvgIcon :icon="community.icon"/><h3>{{community.title}}</h3><p>{{community.summary}}</p></NuxtLink><div><small>{{community.members}} участ. · Темы: {{community.topics.length}}</small><NuxtLink v-if="community.joined" :to="communityChatRoute(community.slug, city)" class="v4-button">Открыть чат</NuxtLink><button v-else class="v4-button" :disabled="busy" @click="membership(community.slug, false)">Вступить</button></div></article></div><p v-else class="v4-muted">Сообщества появятся здесь после публикации.</p>
-  </section>
-  <section class="v6-news"><header class="v6-section-head"><div><h2>Что нового в IThub</h2><p>Последние обновления кампуса</p></div><NuxtLink to="/projects" class="v4-link">Исследовать <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink></header>
-    <div v-if="data.news.length" class="v6-news-grid"><article v-for="entry in data.news" :key="entry.catalog+entry.item.id"><small>{{campusLabels[entry.catalog]}} · {{entryDate(entry.item.createdAt)}}</small><h3><NuxtLink v-if="entry.catalog!=='announcements'" :to="campusPath(entry.catalog,entry.item.id)">{{entry.item.title}} <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink><span v-else>{{entry.item.title}}</span></h3><p>{{entry.item.description}}</p></article></div>
-    <div v-else class="v6-news-empty"><img src="/images/campus-v4/3184432.jpg" alt="" loading="lazy"><div><h3>Всё начинается с первого шага</h3><p>Создай проект или предложи идею — новые записи будут появляться здесь.</p><NuxtLink to="/ideas" class="v4-link">Идеи студентов <SvgIcon icon="icon-arrow-up-right" class="campus-link-arrow" aria-hidden="true" /></NuxtLink></div></div>
-  </section>
-  </template>
- </div>
 </template>
-
-<style scoped>
-.feed-switch { align-self: start; }
-.following-post { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 12px; padding-block:14px; border-top:1px solid var(--v4-line); overflow-wrap:anywhere; }
-.following-post > span { grid-column:1/-1; }
-.following-post > strong { font-size:17px; }
+<style lang="less">
+@import "../assets/styles/campus-immersive.less";
 </style>
