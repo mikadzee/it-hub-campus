@@ -20,6 +20,31 @@ const courses = computed(() => unique(byDirection.value.map(item => item.course)
 const groups = computed(() => byDirection.value.filter(item => !form.course || item.course === form.course));
 const error = ref('');
 const pending = ref(false);
+const photo = ref('');
+const photoError = ref('');
+const accountCreated = ref(false);
+async function choosePhoto(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  photoError.value = '';
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
+    photoError.value = 'Выбери JPG, PNG или WebP до 8 МБ.'; return;
+  }
+  try {
+    const bitmap = await createImageBitmap(file);
+    if (bitmap.width * bitmap.height > 35_000_000) { bitmap.close(); throw new Error(); }
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 384;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) { bitmap.close(); throw new Error(); }
+    const side = Math.min(bitmap.width, bitmap.height);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 384, 384);
+    ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 384, 384);
+    bitmap.close(); photo.value = canvas.toDataURL('image/jpeg', .88);
+  } catch { photoError.value = 'Не удалось прочитать фотографию. Выбери другой файл.'; }
+}
 function first(value: { name: string; email: string; password: string }) {
   passwords.value = { name: value.name, email: value.email, password: value.password };
   step.value = 2;
@@ -28,12 +53,16 @@ async function submit() {
   if (!passwords.value || !form.group || pending.value) return;
   pending.value = true; error.value = '';
   try {
-    await $fetch('/api/account/register', { method: 'POST', body: { ...passwords.value, ...form } });
+    if (!accountCreated.value) {
+      await $fetch('/api/account/register', { method: 'POST', body: { ...passwords.value, ...form } });
+      accountCreated.value = true;
+    }
+    if (photo.value) await $fetch('/api/account/avatar', { method: 'PUT', body: { image: photo.value } });
     selectedCampus.value=form.city;
     campusCookie.value=form.city;
     await navigateTo(destination.value ?? '/profile', { external: true });
   } catch (failure) {
-    error.value = (failure as { statusCode?: number }).statusCode === 409
+    error.value = accountCreated.value ? 'Аккаунт создан, но фото не загрузилось. Попробуй ещё раз или удали фото.' : (failure as { statusCode?: number }).statusCode === 409
       ? 'Этот адрес уже зарегистрирован.' : 'Не удалось создать аккаунт. Проверьте данные.';
   } finally { pending.value = false; }
 }
@@ -65,7 +94,12 @@ async function submit() {
       <button class="v4-button primary">Продолжить</button>
     </form>
     <form v-if="step === 4" class="v4-form" @submit.prevent="step = 5">
-      <CampusAvatarPicker v-model="form.avatar"/>
+      <h2>Фотография профиля</h2>
+      <p class="v4-muted">Загрузи фотографию или добавь её позже в настройках.</p>
+      <img v-if="photo" :src="photo" alt="Предпросмотр фотографии профиля" class="registration-photo">
+      <label>Выбрать фотографию<input type="file" accept="image/jpeg,image/png,image/webp" @change="choosePhoto"></label>
+      <p v-if="photoError" class="v4-error" role="alert">{{ photoError }}</p>
+      <button v-if="photo" type="button" class="v4-button" @click="photo = ''">Удалить фотографию</button>
       <button class="v4-button primary">Продолжить</button>
     </form>
     <form v-if="step === 5" class="v4-form" @submit.prevent="submit">
@@ -76,3 +110,6 @@ async function submit() {
     <button v-if="step > 1" type="button" class="v4-button" :disabled="pending" @click="step--; error = ''">Назад</button>
   </div>
 </template>
+<style scoped>
+.registration-photo { width: 120px; height: 120px; object-fit: cover; border-radius: 50%; }
+</style>
