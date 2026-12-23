@@ -18,6 +18,11 @@ const root=ref<HTMLElement>();
 const motionRevision=computed(()=>data.value);
 useImmersiveMotion(root,motionRevision);
 const busy=ref(false), message=ref('');
+const heroLines = [
+  { text: 'Твой мир.', accentFrom: -1 },
+  { text: 'Твои люди.', accentFrom: 5 },
+  { text: 'Твоё будущее.', accentFrom: -1 },
+];
 const today=useState('campus-dashboard-date',()=>campusDate(new Date().toISOString()));
 function entryDate(value?:string){if(!value||!Number.isFinite(Date.parse(value)))return '';return new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',timeZone:'Europe/Moscow'}).format(new Date(value));}
 async function writeTo(peer:number) {
@@ -47,7 +52,11 @@ useHead({title:'Главная · IThub Socialnet'});
       <section class="imm-hero">
         <div class="imm-hero-copy">
           <div class="imm-greeting"><span class="imm-greeting-avatar" v-if="account"><CampusAvatar :name="account.name" :avatar="account.avatar"/></span>{{account?'Привет, '+account.name.split(' ')[0]+'!':'Добро пожаловать в IThub!'}}</div>
-          <h1 class="imm-hero-title"><span class="imm-title-line"><span>Твой мир.</span></span><span class="imm-title-line"><span>Твои <em>люди.</em></span></span><span class="imm-title-line imm-title-final"><span>Твоё будущее.</span></span></h1>
+          <h1 class="imm-hero-title" aria-label="Твой мир. Твои люди. Твоё будущее.">
+            <span v-for="(line, lineIndex) in heroLines" :key="line.text" class="imm-title-line" :class="{ 'imm-title-final': lineIndex === 2 }" aria-hidden="true">
+              <span class="imm-title-letters"><span v-for="(letter, letterIndex) in Array.from(line.text)" :key="letterIndex" class="imm-title-char" :class="{ 'imm-title-accent': line.accentFrom >= 0 && letterIndex >= line.accentFrom }">{{ letter === ' ' ? '\u00a0' : letter }}</span></span>
+            </span>
+          </h1>
           <p>Знакомься, создавай проекты и находи единомышленников в своём кампусе.</p>
           <div class="imm-actions"><NuxtLink class="imm-cta imm-cta-primary" to="/friends">Найти своих <SvgIcon icon="icon-users"/></NuxtLink><NuxtLink class="imm-cta" to="/projects">Исследовать проекты</NuxtLink></div>
         </div>

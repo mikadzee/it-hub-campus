@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Register from '~/components/auth/forms/Register.vue';
 import Login from '~/components/auth/forms/Login.vue';
+import AuthCompanions from '~/components/auth/AuthCompanions.vue';
 
 const destination = useAuthDestination();
 const isLogin = ref(!!destination.value);
@@ -44,9 +45,19 @@ onBeforeUnmount(() => {
     </div>
     <section class="auth-card">
       <aside class="auth-scene" aria-hidden="true">
-        <img src="/images/auth/landscape.jpg" alt="" fetchpriority="high">
-        <div class="scene-light"></div>
-        <div class="scene-motes"><i v-for="n in 12" :key="n" :style="{ '--i': n, left: (n * 23 % 94) + '%', top: (n * 17 % 88) + '%' }"></i></div>
+        <div class="auth-wave-glow"></div>
+        <svg class="auth-waves" viewBox="0 0 900 900" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="auth-wave-one" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b45cef"/><stop offset=".55" stop-color="#683cbd"/><stop offset="1" stop-color="#293981"/></linearGradient>
+            <linearGradient id="auth-wave-two" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dc9bff"/><stop offset=".45" stop-color="#8165d2"/><stop offset="1" stop-color="#5269aa"/></linearGradient>
+          </defs>
+          <path class="auth-wave-back" d="M-100 400 C 95 280 195 480 380 354 S 645 180 1000 280 L 1000 1000 L -100 1000 Z" fill="url(#auth-wave-two)" opacity=".55" />
+          <path class="auth-wave-main" d="M-100 525 C 120 390 260 590 435 450 S 700 330 1000 450 L 1000 1000 L -100 1000 Z" fill="url(#auth-wave-one)" />
+          <path class="auth-wave-front" d="M-100 674 C 108 568 270 735 465 615 S 750 500 1000 595 L 1000 1000 L -100 1000 Z" fill="#211b50" opacity=".7" />
+          <path class="auth-wave-rim" d="M-100 525 C 120 390 260 590 435 450 S 700 330 1000 450" fill="none" stroke="#d7b4ff" stroke-width="3" opacity=".6" />
+        </svg>
+        <AuthCompanions />
+        <span class="auth-scene-caption">Найди своих.<br>Создавай вместе.</span>
       </aside>
 
       <div class="auth-content">
@@ -94,16 +105,13 @@ onBeforeUnmount(() => {
   min-height: 560px;
   overflow: hidden;
   border-radius: 17px;
-  background: #9ccbe8;
+  background: radial-gradient(ellipse at 68% 28%, #704395 0%, transparent 36%), linear-gradient(160deg, #26142f, #191533 58%, #10172f);
 }
-.auth-scene img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-}
+.auth-wave-glow { position: absolute; width: 60%; aspect-ratio: 1; left: 17%; top: 9%; border-radius: 50%; background: #9561d544; filter: blur(80px); animation: auth-glow 9s ease-in-out infinite alternate; }
+.auth-waves { position: absolute; width: 140%; max-width: none; height: 115%; left: -20%; top: -5%; filter: drop-shadow(0 -20px 50px #aa5bdf33); }
+.auth-waves { opacity: .48; }
+.auth-scene-caption { position: absolute; z-index: 1; left: 9%; top: 15%; color: #fff; font-size: clamp(32px, 3.8vw, 58px); line-height: 1.08; letter-spacing: -.055em; font-weight: 800; text-shadow: 0 4px 30px #120b3899; }
+@keyframes auth-glow { to { transform: translate(15%, 8%) scale(1.15); opacity: .6; } }
 .auth-content {
   width: min(100%, 520px);
   min-width: 0;
@@ -156,8 +164,8 @@ onBeforeUnmount(() => {
 @media (max-width: 760px) {
   .auth-shell { padding: 10px; }
   .auth-card { grid-template-columns: 1fr; min-height: 0; }
-  .auth-scene { min-height: 170px; height: clamp(170px, 31vw, 260px); }
-  .auth-scene img { object-position: center 57%; }
+  .auth-scene { min-height: 260px; height: clamp(260px, 46vw, 300px); }
+  .auth-scene-caption { top: 18%; font-size: clamp(27px, 7vw, 42px); }
   .auth-content { padding: 22px 15px; }
   .auth-logo { justify-content: flex-start; }
 }
@@ -165,17 +173,11 @@ onBeforeUnmount(() => {
   .auth-mode-enter-active, .auth-mode-leave-active, .auth-content :deep(progress::-webkit-progress-value) { transition: none; }
 }
 
-/* Cursor-responsive landscape and soft entrance motion. */
+/* Cursor-responsive atmospheric background. */
 .auth-shell { --auth-x:0px; --auth-y:0px; }
-.auth-scene img { transform:translate(calc(var(--auth-x) * -.5),calc(var(--auth-y) * -.5)) scale(1.055); }
-.scene-light {position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at calc(50% + var(--auth-x)) calc(30% + var(--auth-y)),#fff6,transparent 58%);mix-blend-mode:soft-light;animation:scene-breathe 7s ease-in-out infinite alternate;}
-.scene-motes {position:absolute;inset:0;pointer-events:none;translate:var(--auth-x) var(--auth-y);}
-.scene-motes i {position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 9px #fff9;opacity:0;animation:mote-drift calc(4s + var(--i) * .3s) calc(var(--i) * -.6s) ease-in-out infinite;}
-@keyframes mote-drift {0%,100%{opacity:0;transform:translate(0,12px) scale(.5)}50%{opacity:.7;transform:translate(10px,-18px) scale(1.3)}}
-@keyframes scene-breathe {to{opacity:.45}}
 .auth-card {animation:card-arrive .65s cubic-bezier(.2,.8,.2,1) both;}
 .auth-logo img {transition:transform .35s cubic-bezier(.2,.8,.2,1),filter .3s;}
-.auth-logo:hover img {transform:scale(1.055) rotate(-2deg);filter:drop-shadow(0 0 12px #a000d966);}
+.auth-logo:hover img {transform:scale(1.035);filter:drop-shadow(0 0 12px #a000d966);}
 .auth-content :deep(input),.auth-content :deep(select) {transition:background .22s,border-color .22s,box-shadow .22s;}
 .auth-content :deep(input:focus),.auth-content :deep(select:focus) {border-color:#b56bea;box-shadow:0 0 0 3px #ab00ea22;}
 .auth-content :deep(form button[type=submit]),.auth-content :deep(.v4-form > .primary) {transition:transform .2s,box-shadow .25s,background .2s;}
@@ -184,8 +186,7 @@ onBeforeUnmount(() => {
 .auth-switch button:hover {color:#f1ddff;text-shadow:0 0 12px #ba73ee88;}
 @keyframes card-arrive {from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){
-  .auth-card,.scene-light,.scene-motes i{animation:none!important;}
-  .auth-scene img,.scene-motes{transform:none;translate:none;}
+  .auth-card,.auth-wave-glow{animation:none!important;}
   .auth-content :deep(input),.auth-content :deep(select),.auth-logo img{transition:none;}
 }
 

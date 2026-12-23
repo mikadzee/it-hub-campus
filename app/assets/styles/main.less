@@ -63,7 +63,9 @@ a { color: inherit; }
 .campus-list { display: grid; gap: 12px; margin-block: 16px; }
 .campus-row { display: flex; justify-content: space-between; align-items: start; gap: 14px; }
 .campus-section { margin-top: 30px; }
-@media (prefers-reduced-motion: reduce) { .campus-button { transition: none; } }
+.campus-reveal-ready :is(h1, h2, h3, p, li, blockquote, [data-campus-reveal]) { opacity:0;translate:0 16px;filter:blur(2px);transition:opacity .55s cubic-bezier(.2,.72,.26,1),translate .62s cubic-bezier(.2,.72,.26,1),filter .62s ease; }
+.campus-reveal-ready :is(h1, h2, h3, p, li, blockquote, [data-campus-reveal]).campus-revealed { opacity:1;translate:0 0;filter:blur(0); }
+@media (prefers-reduced-motion: reduce) { .campus-button { transition: none; } .campus-reveal-ready :is(h1, h2, h3, p, li, blockquote, [data-campus-reveal]) { opacity:1;translate:none;filter:none;transition:none; } }
 
 .app-layout {
   --campus-bg: #f7f6ed;

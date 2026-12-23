@@ -19,11 +19,13 @@ const { chatUnread, toast, dismiss } = useCampusRealtime(computed(() => account.
 const collapsed = ref(true);
 const railLinks = computed(() => [
   ...pages,
-  { path: '/friends', name: 'Люди', icon: 'icon-users' },
-  { path: '/chats', name: 'Сообщения', icon: 'icon-chat' },
   { path: '/communities', name: 'Сообщества', icon: 'icon-users' },
-  { path: '/profile', name: 'Мой профиль', icon: 'icon-profile' },
-  { path: '/settings', name: 'Настройки', icon: 'icon-settings' },
+  ...(account.value ? [
+    { path: '/friends', name: 'Люди', icon: 'icon-users' },
+    { path: '/chats', name: 'Сообщения', icon: 'icon-chat' },
+    { path: '/profile', name: 'Мой профиль', icon: 'icon-profile' },
+    { path: '/settings', name: 'Настройки', icon: 'icon-settings' },
+  ] : []),
   ...(canModerate(account.value?.role) ? [{ path: '/admin', name: 'Модерация', icon: 'icon-shield' }] : []),
 ]);
 const tooltip = ref<{label:string; x:number; y:number}>();
@@ -75,24 +77,18 @@ const section = computed(() => route.path.startsWith('/profile/') || route.path.
         <span class="rail-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/></svg></span>
         <span class="rail-label">{{ campus || 'Все кампусы' }}</span>
       </button>
+      <CampusNotificationPanel v-if="account" class="rail-notifications" :alerts="alerts" :unread="unread" :chat-unread="chatUnread" />
+      <NuxtLink v-if="!account" to="/auth" class="rail-control rail-login"><span class="rail-icon"><SvgIcon icon="icon-profile" aria-hidden="true" /></span><span class="rail-label">Войти</span></NuxtLink>
     </aside>
     <Teleport to="body"><Transition name="rail-tip">
       <span v-if="tooltip" class="campus-rail-tooltip" aria-hidden="true" :style="{ left: tooltip.x + 'px', top: tooltip.y + 'px' }">{{ tooltip.label }}</span>
     </Transition></Teleport>
     <div class="v4-workspace">
-      <header class="v4-top">
-        <NuxtLink class="v4-top-brand" to="/">IThub Socialnet</NuxtLink>
-        <div class="v4-crumb"><NuxtLink to="/">Кампус</NuxtLink><span>/</span><strong>{{ section }}</strong></div>
-        <button type="button" class="v6-mobile-campus v6-icon-button" aria-label="Сменить кампус" title="Сменить кампус" @click="campusPicker?.open()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/></svg></button>
-        <NuxtLink v-if="account" class="v6-mobile-chats v6-icon-button" to="/chats" aria-label="Сообщения" title="Сообщения"><SvgIcon icon="icon-chat" /></NuxtLink>
-        <CampusNotificationPanel v-if="account" class="v4-top-utility" :alerts="alerts" :unread="unread" :chat-unread="chatUnread" />
-        <NuxtLink v-if="!account" to="/auth" class="v4-button primary v4-top-utility">Войти</NuxtLink>
-      </header>
       <main class="v4-content" data-campus-motion-root>
         <slot />
       </main>
     </div>
-    <ImmersiveLiquidNavigation :links="railLinks" :chat-unread="chatUnread" />
+    <ImmersiveLiquidNavigation :links="railLinks" :chat-unread="chatUnread" :authenticated="!!account" :alerts="alerts" :unread="unread" @open-campus="campusPicker?.open()" />
     <Transition name="v8-toast">
       <aside v-if="toast" class="v8-live-toast" role="status">
         <span class="v8-toast-icon"><SvgIcon :icon="toast.kind === 'chat' ? 'icon-chat' : 'icon-bell'"/></span>
@@ -112,9 +108,12 @@ const section = computed(() => route.path.startsWith('/profile/') || route.path.
   }
   .v4-shell.sidebar-collapsed { grid-template-columns: 90px minmax(0, 1fr); }
   .campus-rail {
+    position: sticky;
     top: 12px;
+    align-self: start;
     z-index: 6;
-    height: auto;
+    height: calc(100dvh - 24px);
+    min-height: 0;
     max-height: calc(100dvh - 24px);
     margin: 12px 0 12px 12px;
     padding: 12px;
@@ -131,6 +130,8 @@ const section = computed(() => route.path.startsWith('/profile/') || route.path.
     box-shadow: inset 0 1px 0 #ffffff0f, 0 13px 25px -14px #11091b80;
   }
   .campus-rail nav { position:relative;grid-auto-rows:var(--rail-row);grid-template-columns:minmax(0,1fr);width:100%;min-width:0;min-height: 0; overflow-x:hidden;overflow-y: auto; scrollbar-width: none; gap: var(--rail-gap); }
+  .campus-rail > .rail-brand, .campus-rail > .rail-campus, .campus-rail > .rail-login { flex: 0 0 auto; }
+  .campus-rail nav { flex: 1 1 auto; }
   .campus-rail nav .rail-control, .campus-rail .rail-control {
     display: flex; align-items: center; justify-content: flex-start;
     width: 100%; min-width:0; overflow:hidden; gap: 12px; min-height: var(--rail-row); padding: 0 0 0 var(--rail-inset);
@@ -156,6 +157,16 @@ const section = computed(() => route.path.startsWith('/profile/') || route.path.
   .sidebar-collapsed .campus-rail nav .rail-control span.rail-icon { display:grid; }
   .sidebar-collapsed .campus-rail nav .rail-control { justify-content:flex-start; }
   .rail-campus { margin-top:auto; border-top: 1px solid #ffffff14 !important; }
+  .rail-login { color:#29113e!important;background:#d3adfc!important;border-radius:22px!important;font-weight:800!important; }
+  .rail-login .rail-icon { color:inherit!important; }
+  .rail-notifications { flex:0 0 auto;align-self:stretch; }
+  .rail-notifications :deep(summary) { display:flex;justify-content:flex-start;align-items:center;gap:12px;width:100%;min-height:var(--rail-row);padding:0 0 0 var(--rail-inset);border:0;border-radius:22px;background:transparent;color:inherit; }
+  .rail-notifications :deep(summary:hover) { background:#ffffff16; }
+  .rail-notifications :deep(summary)::after { content:'Уведомления';font-size:13px;font-weight:680; }
+  .rail-notifications :deep(summary .icon) { width:22px;height:22px; }
+  .sidebar-collapsed .rail-notifications :deep(summary)::after { display:none; }
+  .rail-notifications :deep(details > div) { position:fixed;left:100px;bottom:18px;top:auto;right:auto; }
+  .sidebar-collapsed .rail-notifications :deep(details > div) { left:100px; }
 }
 .campus-rail-tooltip {
   z-index: 70; position:fixed; translate: 0 -50%; pointer-events:none; padding: 8px 11px;

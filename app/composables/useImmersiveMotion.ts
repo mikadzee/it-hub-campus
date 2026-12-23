@@ -19,8 +19,7 @@ export function useImmersiveMotion(root: Ref<HTMLElement | undefined>, revision:
     ]);
     if (!mounted || generation !== id) return;
     gsap.registerPlugin(ScrollTrigger);
-    // The opening scene has its own lifecycle, independent of API-driven
-    // rebuilds of the scroll scenes. The real heading moves; no duplicate overlay.
+    // Keep the opening animation independent of API-driven scroll rebuilds.
     if (!introPlayed && window.scrollY < 120) {
       introPlayed = true;
       const introMedia = gsap.matchMedia();
@@ -31,33 +30,31 @@ export function useImmersiveMotion(root: Ref<HTMLElement | undefined>, revision:
         const art = hero?.querySelector<HTMLElement>('.imm-hero-art');
         if (!hero || !title || !copy || !art) return;
         const desktop = window.innerWidth > 840;
-        const lines = [...title.querySelectorAll<HTMLElement>('.imm-title-line > span')];
+        const letters = [...title.querySelectorAll<HTMLElement>('.imm-title-char')];
         const support = [...copy.querySelectorAll<HTMLElement>('.imm-greeting, p, .imm-actions')];
         const photo = art.querySelector<HTMLElement>('.photo-main');
         const small = art.querySelector<HTMLElement>('.photo-small');
         const accents = art.querySelectorAll<HTMLElement>('.imm-hero-sticker,.imm-hero-petal,.imm-hero-spark');
-        const rect = title.getBoundingClientRect();
-        const workspace = host.closest('.v4-workspace')?.getBoundingClientRect();
-        const left = desktop ? (workspace?.left ?? 0) : 0;
-        const available = window.innerWidth - left;
-        const usableHeight = window.innerHeight - (desktop ? 80 : 155);
-        const scale = Math.max(1, Math.min(desktop ? 2.2 : 1.48,
-          (available - (desktop ? 90 : 28)) / Math.max(1, rect.width),
-          (usableHeight * .74) / Math.max(1, rect.height)));
-        const x = left + available / 2 - (rect.left + rect.width / 2);
-        const y = (desktop ? window.innerHeight * .47 : usableHeight * .51 + 42) - (rect.top + rect.height / 2);
         const intro = gsap.timeline({ defaults: { ease: 'power3.out' } });
-        intro.set(title, { x, y, scale, transformOrigin: '50% 50%' }, 0)
-          .set(support, { autoAlpha: 0 }, 0)
-          .set(art, { autoAlpha: 0, xPercent: desktop ? 56 : 13, yPercent: desktop ? 12 : 42, rotation: desktop ? 15 : -16, scale: .58 }, 0)
-          .fromTo(lines, { yPercent: 112, rotation: 3, opacity: .25 }, { yPercent: 0, rotation: 0, opacity: 1, duration: .58, stagger: .13 }, 0)
-          .to(title, { x: 0, y: 0, scale: 1, duration: .92, ease: 'power4.inOut' }, 1.04)
-          .to(art, { autoAlpha: 1, xPercent: 0, yPercent: 0, rotation: 0, scale: 1, duration: 1.13, ease: 'power3.out' }, 1.32)
-          .fromTo(support, { y: 18, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .52, stagger: .08 }, 1.67);
-        if (photo) intro.fromTo(photo, { clipPath: 'circle(4% at 50% 65%)' }, { clipPath: 'circle(90% at 50% 50%)', duration: .95, ease: 'power2.inOut' }, 1.38);
-        if (small) intro.fromTo(small, { xPercent: 35, yPercent: 28, scale: .22, autoAlpha: 0 }, { xPercent: 0, yPercent: 0, scale: 1, autoAlpha: 1, duration: .7, ease: 'back.out(1.2)' }, 1.75);
-        intro.fromTo(accents, { scale: .15, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, stagger: .065, duration: .55, ease: 'back.out(1.3)' }, 1.72);
-        intro.set([title, ...lines, ...support, art, ...accents, ...(photo ? [photo] : []), ...(small ? [small] : [])], { clearProps: 'transform,opacity,visibility,clipPath' });
+        intro.set(support, { autoAlpha: 0 }, 0)
+          .set(art, { autoAlpha: 0, yPercent: desktop ? 18 : 10, rotation: desktop ? 8 : 4, scale: .86 }, 0)
+          .fromTo(letters, {
+            opacity: 0,
+            scale: (_, element: HTMLElement) => element.previousElementSibling ? 1.55 : 2.9,
+            y: (_, element: HTMLElement) => element.previousElementSibling ? 24 : -38,
+            x: (index: number) => index % 2 ? 11 : -11,
+            rotation: (index: number) => index % 2 ? 7 : -7,
+            filter: 'blur(10px)',
+          }, {
+            opacity: 1, scale: 1, x: 0, y: 0, rotation: 0, filter: 'blur(0px)',
+            duration: .84, stagger: .029, ease: 'back.out(1.18)',
+          }, 0)
+          .to(art, { autoAlpha: 1, yPercent: 0, rotation: 0, scale: 1, duration: 1.05, ease: 'power3.out' }, .38)
+          .fromTo(support, { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .5, stagger: .08 }, 1.08);
+        if (photo) intro.fromTo(photo, { clipPath: 'circle(12% at 50% 65%)' }, { clipPath: 'circle(90% at 50% 50%)', duration: .9, ease: 'power2.inOut' }, .52);
+        if (small) intro.fromTo(small, { xPercent: 24, yPercent: 20, scale: .55, autoAlpha: 0 }, { xPercent: 0, yPercent: 0, scale: 1, autoAlpha: 1, duration: .65, ease: 'back.out(1.2)' }, 1.18);
+        intro.fromTo(accents, { scale: .25, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, stagger: .065, duration: .5, ease: 'back.out(1.3)' }, 1.12);
+        intro.set([...letters, ...support, art, ...accents, ...(photo ? [photo] : []), ...(small ? [small] : [])], { clearProps: 'transform,opacity,visibility,filter,clipPath' });
       });
       introCleanup = () => introMedia.revert();
     }

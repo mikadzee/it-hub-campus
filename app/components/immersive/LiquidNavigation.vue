@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { pages } from '~/constants/navigation';
 import SvgIcon from '~/components/shared/SvgIcon.vue';
-const props = defineProps<{ links: {path:string;name:string;icon:string}[]; chatUnread:number }>();
+import type { CampusNotification } from '#shared/opportunities';
+const props = defineProps<{ links: {path:string;name:string;icon:string}[]; chatUnread:number; authenticated:boolean; alerts:CampusNotification[]; unread:number }>();
+const emit = defineEmits<{ 'open-campus': [] }>();
 const route = useRoute();
-const primary = [...pages.map(p => ({...p, label: p.path === '/events' ? 'Афиша' : p.path === '/ideas' ? 'Идеи' : p.name})), {path:'/profile',name:'Профиль',label:'Профиль',icon:'icon-profile'}];
-const extra = computed(() => props.links.filter(link => !primary.some(item => item.path === link.path)));
+const primary = computed(() => [...pages.map(p => ({...p, label: p.path === '/events' ? 'Афиша' : p.path === '/ideas' ? 'Идеи' : p.name})), props.authenticated
+  ? {path:'/profile',name:'Профиль',label:'Профиль',icon:'icon-profile'}
+  : {path:'/auth',name:'Войти',label:'Войти',icon:'icon-profile'}]);
+const extra = computed(() => props.links.filter(link => !primary.value.some(item => item.path === link.path)));
 const parent = computed(() => '/' + (route.path.split('/')[1] || ''));
 const current = computed(() => {
-  const match=primary.findIndex(l=>l.path===parent.value);
+  const match=primary.value.findIndex(l=>l.path===parent.value || l.path===route.path);
   return match >= 0 ? match : extra.value.some(l=>l.path===parent.value) ? 5 : -1;
 });
 const more=ref(false);
@@ -52,6 +56,8 @@ onBeforeUnmount(()=>{mounted=false;cancelAnimationFrame(frame);reduced?.removeEv
     <NuxtLink v-for="(item,i) in primary" :key="item.path" :to="item.path" class="imm-liquid-tab" :aria-label="item.name" :aria-current="current===i?(route.path===item.path?'page':'location'):undefined"><span class="imm-liquid-icon"><SvgIcon :icon="item.icon"/></span><span class="imm-liquid-label">{{item.label}}</span></NuxtLink>
     <button ref="toggle" type="button" class="imm-liquid-tab" :class="{'is-section':current===5}" aria-label="Ещё разделы" :aria-current="current===5?'location':undefined" :aria-expanded="more" aria-controls="imm-mobile-more" @click="more=!more"><span class="imm-liquid-icon"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg><b v-if="chatUnread" class="imm-mobile-unread">{{chatUnread>99?'99+':chatUnread}}</b></span><span class="imm-liquid-label">Ещё</span></button>
     <div v-if="more" id="imm-mobile-more" ref="menu" class="imm-liquid-menu">
+      <button type="button" class="imm-mobile-campus" @click="more=false;emit('open-campus')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/></svg><span>Сменить кампус</span></button>
+      <CampusNotificationPanel v-if="authenticated" class="imm-mobile-notifications" :alerts="alerts" :unread="unread" :chat-unread="chatUnread" />
       <NuxtLink v-for="link in extra" :key="link.path" :to="link.path" :aria-current="parent===link.path?'page':undefined" @click="more=false"><CampusGlyph v-if="link.path==='/admin'" name="shield"/><SvgIcon v-else :icon="link.icon"/><span>{{link.name}}</span><b v-if="link.path==='/chats'&&chatUnread">{{chatUnread}}</b></NuxtLink>
     </div>
   </nav>
@@ -70,6 +76,14 @@ onBeforeUnmount(()=>{mounted=false;cancelAnimationFrame(frame);reduced?.removeEv
   .imm-mobile-unread { position:absolute;right:-4px;top:-3px;background:#a800e8;color:white;border-radius:20px;min-width:16px;padding:2px 3px;font-size:9px; }
   .imm-liquid-menu { position:absolute;right:9px;bottom:calc(88px + env(safe-area-inset-bottom));width:min(270px,calc(100vw - 18px));padding:9px;background:#211929;border:1px solid #6c4a83;border-radius:24px;box-shadow:0 18px 44px #10071980; }
   .imm-liquid-menu a { display:flex;gap:10px;justify-content:flex-start;align-items:center;color:#e9dbf2;background:transparent;margin:0;padding:12px;border-radius:12px;min-height:44px; }
+  .imm-mobile-notifications { margin:2px 0 4px; }
+  .imm-mobile-campus { display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:12px;border:0;border-radius:12px;background:transparent;color:#e9dbf2;text-align:left;cursor:pointer; }
+  .imm-mobile-campus:hover { background:#ffffff0b; }
+  .imm-mobile-campus svg { width:20px;height:20px;flex:none; }
+  .imm-mobile-notifications :deep(summary) { display:flex;align-items:center;gap:10px;min-height:44px;padding:12px;border:0;border-radius:12px;background:transparent;color:#e9dbf2; }
+  .imm-mobile-notifications :deep(summary)::after { content:'Уведомления';font-weight:650; }
+  .imm-mobile-notifications :deep(summary .icon) { width:20px;height:20px; }
+  .imm-mobile-notifications :deep(details > div) { position:fixed;left:9px;right:9px;bottom:calc(88px + env(safe-area-inset-bottom));top:auto;width:auto;max-height:55dvh;overflow:auto; }
   .imm-liquid-menu a[aria-current] { background:#53366b;color:#fff; }.imm-liquid-menu a .icon { width:20px;height:20px; }.imm-liquid-menu a b{margin-left:auto;}
   .chat-layout .v4-mobile-nav.imm-liquid-nav { position:static; }
 }

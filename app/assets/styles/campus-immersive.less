@@ -37,7 +37,9 @@
 .imm-hero h1 { font-size:clamp(47px,5.75vw,94px); line-height:1.10; font-weight:800; letter-spacing:-.036em; word-spacing:.045em; }
 .imm-hero-title { width:max-content;max-width:100%; }
 .imm-hero h1 .imm-title-line { display:block;overflow:hidden;padding:.04em 0; }
-.imm-title-line > span { display:block; }
+.imm-title-line > span { display:block; white-space:nowrap; }
+.imm-title-char { display:inline-block; white-space:pre; transform-origin:50% 70%; }
+.imm-title-accent { color:var(--imm-light); }
 .imm-hero h1 .imm-title-final {font-size:.81em;line-height:1.15;letter-spacing:-.031em;color:#ede2f3;}
 .imm-hero-copy p { margin:25px 0 25px;font-size:16px;line-height:1.6;max-width:440px; }
 .imm-actions { display:flex;gap:10px;flex-wrap:wrap; }

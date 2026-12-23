@@ -6,6 +6,7 @@ export default defineNuxtPlugin(nuxt => {
   let moving: HTMLElement | null = null;
   let frame = 0;
   let point: { x: number; y: number } | undefined;
+  let revealObserver: IntersectionObserver | undefined;
 
   const movements: Record<string, { first: Keyframe; duration: number }> = {
     campus: { first: { opacity: .8, translate: '0 10px' }, duration: 285 },
@@ -24,6 +25,22 @@ export default defineNuxtPlugin(nuxt => {
     if (reduced.matches || document.hidden || /^\/profile(?:\/|$)/.test(path)) return;
     const host = document.querySelector<HTMLElement>('[data-campus-motion-root]');
     if (!host) return;
+    revealObserver?.disconnect();
+    host.classList.add('campus-reveal-ready');
+    if (!reduced.matches && 'IntersectionObserver' in window) {
+      revealObserver = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add('campus-revealed');
+          revealObserver?.unobserve(entry.target);
+        }
+      }, { rootMargin: '0px 0px -7% 0px', threshold: .12 });
+      host.querySelectorAll<HTMLElement>(':scope > *, :scope h1, :scope h2, :scope h3, :scope p, :scope li, :scope blockquote')
+        .forEach(element => revealObserver?.observe(element));
+    } else {
+      host.querySelectorAll('.campus-revealed').forEach(element => element.classList.remove('campus-revealed'));
+      host.classList.remove('campus-reveal-ready');
+    }
     const movement = movements[pageFamily(path)]!;
     const content = [...host.children].filter((child): child is HTMLElement => child instanceof HTMLElement && !child.matches('dialog, [popover]'));
     for (const [index, panel] of content.slice(0, 5).entries()) {
@@ -74,6 +91,7 @@ export default defineNuxtPlugin(nuxt => {
     removePageHook();
     removeMountedHook();
     clearSurface();
+    revealObserver?.disconnect();
     if (frame) cancelAnimationFrame(frame);
   });
 });
